@@ -3,7 +3,7 @@ Only builds; firmware/pedal.py is the only thing that talks to the pedal."""
 import re, subprocess, sys
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent; F, O = R / "firmware", R / "build" / "fw"; O.mkdir(parents=True, exist_ok=True)
-SETS = {"fx": 0, "masquerade": 1, "night": 2}
+SETS = {"fx": 0, "masquerade": 1, "night": 2, "furnace": 3}
 mode = sys.argv[1] if len(sys.argv) > 1 else "thru"; assert mode == "thru" or mode in SETS; S = f"-DMU_SET={SETS.get(mode, 0)}"
 T = next((F / "toolchain").glob("pi32v2*/bin"), None); E = ".exe" if sys.platform == "win32" else ""
 if not T or not (F / "vendor/iis.bc").exists(): sys.exit("run this first: python tools/setup.py")
@@ -20,7 +20,7 @@ def obj(src, *opt, name=None):
     o = O / f"{name or Path(src).stem}.o"; run(X("clang"), *opt, "-c", src, "-o", o); objs.append(o); return o
 for s in ("crt0.S", "fm1_vec.S", "fm1_isr.S"): obj(F / "bsp/chip" / s, *CPU)
 obj(F / "vendor/iis.bc", *CPU, "-Os", "-x", "ir")
-DSP = {0: ("mu_core", "fx_reverb", "fx_nebula", "fx_other", "mu_engine"), 1: ("mu_core", "ear", "synth", "fx_masks", "mu_engine"), 2: ("mu_core", "ear", "synth", "fx_night", "mu_engine")}[SETS.get(mode, 0)]
+DSP = {0: ("mu_core", "fx_reverb", "fx_nebula", "fx_other", "mu_engine"), 1: ("mu_core", "ear", "synth", "fx_masks", "mu_engine"), 2: ("mu_core", "ear", "synth", "fx_night", "mu_engine"), 3: ("mu_core", "fx_furnace", "mu_engine")}[SETS.get(mode, 0)]
 for s in DSP: obj(R / "dsp" / f"{s}.c", *C, "-O2", "-fno-math-errno", "-DMU_SINGLE", "-DMU_PEDAL", S, name=s if S.endswith("0") else f"{s}{S[-1]}")
 obj(F / "mu_fw.c", *C, "-Os", "-DMU_SINGLE", "-DMU_PEDAL", S, f"-DMU_BOOT_MODE={'MB_THRU' if mode == 'thru' else 'MB_FX'}", *INC, name=f"mu_fw_{mode}")
 elf = O / f"mu_{mode}.elf"

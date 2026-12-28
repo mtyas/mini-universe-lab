@@ -25,14 +25,15 @@ static const char *const T_PAT[5] = { "Even", "Dotted", "Gallop", "Golden", "Swe
 static const char *const K_DLY[7] = { "Tone", "Age", "Grit", "Movement", "Pattern", "Tone", "Smear" };
 static const char *const K_MOD[8] = { "Feedback", "Shimmer", "Feedback", "Feedback", "Drift", "Shape", "Horn Drive", "Tone" };
 /* the other firmwares: names of the effects, their knobs and the choices on the last knob */
-#define FIRMWARES 3
-static const char *const FWN[FIRMWARES] = { "Mini Universe Lab", "Masquerade", "Night Shift" };
-static const char *const FX2[2][9] = { { "Organ", "Tape Keys", "String Machine", "Electric Keys", "Bells & Bars", "Lead Synth", "Bass Synth", "Arpeggiator", "Cosmos" }, { "Rock", "Funk", "Jazz", "Hip-hop", "House", "Electro", "Latin", "Dub", "Dream" } };
-static const char *const KN2[2][9][5] = { {
+#define FIRMWARES 4
+static const char *const FWN[FIRMWARES] = { "Mini Universe Lab", "Masquerade", "Night Shift", "Furnace" };
+static const char *const FX2[3][9] = { { "Organ", "Tape Keys", "String Machine", "Electric Keys", "Bells & Bars", "Lead Synth", "Bass Synth", "Arpeggiator", "Cosmos" }, { "Rock", "Funk", "Jazz", "Hip-hop", "House", "Electro", "Latin", "Dub", "Dream" }, { "Velvet Tube", "Tape", "Iron", "Edge", "Stack", "Starved Fuzz", "Octave", "Origami", "Wreck" } };
+static const char *const KN2[3][9][5] = { {
     { "Drive", "Mix", "Rotor", "Tone", "Organ" }, { "Swell", "Mix", "Wobble", "Tone", "Tape" }, { "Swell", "Mix", "Motion", "Filter", "Sound" }, { "Ring", "Mix", "Tremolo", "Tone", "Keys" }, { "Ring", "Mix", "Tremolo", "Tone", "Bell" },
     { "Glide", "Mix", "Vibrato", "Filter", "Sound" }, { "Length", "Mix", "Growl", "Filter", "Sound" }, { "Length", "Mix", "Speed", "Filter", "Pattern" }, { "Sustain", "Mix", "Sparks", "Colour", "Scene" } }, {
     { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" },
-    { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" } } };
+    { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" } }, {
+    { "Drive", "Gate", "Level", "Tone", "Bias" }, { "Drive", "Gate", "Level", "Tone", "Tape age" }, { "Drive", "Gate", "Level", "Tone", "Core size" }, { "Drive", "Gate", "Level", "Tone", "Diode" }, { "Drive", "Gate", "Level", "Tone", "Cabinet" }, { "Drive", "Gate", "Level", "Tone", "Battery" }, { "Drive", "Gate", "Level", "Tone", "Below / above" }, { "Drive", "Gate", "Level", "Tone", "Movement" }, { "Drive", "Gate", "Level", "Tone", "Damage" } } };
 static const char *const ZN2[2][9][8] = { {
     { "Jazz", "Full", "Soul", "Combo", "Pipe flutes", "Cathedral", "Harmonium", "Percussive" }, { "Strings", "Flute", "Choir", "Cellos", "Brass", "Oboe", "High choir", "Strings & flute" }, { "String machine", "Warm pad", "Pulse pad", "Slow sweep", "Brass pad", "Glass", "Voices", "Dark" },
     { "Tine piano", "Reed piano", "FM piano", "Clav", "Harpsichord", "Felt", "Toy piano", "Sub keys" }, { "Vibraphone", "Marimba", "Kalimba", "Music box", "Tubular bells", "Gamelan", "Glass", "Steel drum" }, { "Saw lead", "Super saw", "Square", "Acid", "Theremin", "Talker", "FM lead", "Trumpet" },
@@ -73,6 +74,9 @@ typedef struct {
     clap_plugin_t plugin; const clap_host_t *host; const clap_host_params_t *hp;
     double v[P_COUNT]; int shown; char *mem; double rate; int resample;
     Rs *in, *out; float fifo[256]; int fr, fw;
+    float scope[4096]; volatile uint32_t sw;                                    /* what was just heard, for the picture */
+    struct { int kind; clap_id id; double v; } edit[256]; volatile uint32_t ew, er; /* from the window to the sound: 0 touch, 1 value, 2 let go */
+    void *gui;
 } Mu;
 #define SELF Mu *m = (Mu *)p->plugin_data
 
@@ -100,11 +104,27 @@ static void event(Mu *m, const clap_event_header_t *e, bool live) {
     }
 }
 
+/* what was turned in the window reaches the sound here, and the host is told so that it can record it */
+static void take_edits(Mu *m, const clap_output_events_t *out) {
+    uint32_t w = __atomic_load_n(&m->ew, __ATOMIC_ACQUIRE);
+    while (m->er != w) {
+        int k = m->edit[m->er & 255].kind; clap_id id = m->edit[m->er & 255].id; double v = m->edit[m->er & 255].v; __atomic_store_n(&m->er, m->er + 1, __ATOMIC_RELEASE);
+        if (k == 1) { set_param(m, id, v, true); clap_event_param_value_t e = { { sizeof e, 0, CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_PARAM_VALUE, 0 }, id, NULL, -1, -1, -1, -1, m->v[id] }; if (out) out->try_push(out, &e.header); }
+        else { clap_event_param_gesture_t e = { { sizeof e, 0, CLAP_CORE_EVENT_SPACE_ID, (uint16_t)(k ? CLAP_EVENT_PARAM_GESTURE_END : CLAP_EVENT_PARAM_GESTURE_BEGIN), 0 }, id }; if (out) out->try_push(out, &e.header); }
+    }
+}
 static bool pl_init(const clap_plugin_t *p) {
     SELF; m->hp = (const clap_host_params_t *)m->host->get_extension(m->host, CLAP_EXT_PARAMS);
     m->mem = (char *)calloc(1, MU_STATE_BYTES); return m->mem != NULL;
 }
-static void pl_destroy(const clap_plugin_t *p) { SELF; free(m->mem); free(m->in); free(m->out); free(m); }
+#ifdef _WIN32
+static void gui_destroy(const clap_plugin_t *p);
+#endif
+static void pl_destroy(const clap_plugin_t *p) { SELF;
+#ifdef _WIN32
+    gui_destroy(p);
+#endif
+    free(m->mem); free(m->in); free(m->out); free(m); }
 static void engine_reset(Mu *m) {
     engine_start(m);
     if (m->resample) { rs_init(m->in, m->rate, FS); rs_init(m->out, FS, m->rate); }
@@ -121,7 +141,7 @@ static void pl_stop(const clap_plugin_t *p) { (void)p; }
 static void pl_reset(const clap_plugin_t *p) { SELF; engine_reset(m); }
 
 static clap_process_status pl_process(const clap_plugin_t *p, const clap_process_t *q) {
-    SELF; bind(m);
+    SELF; bind(m); take_edits(m, q->out_events);
     uint32_t n = q->frames_count, ne = q->in_events ? q->in_events->size(q->in_events) : 0, ei = 0, i = 0;
     const clap_audio_buffer_t *ib = q->audio_inputs_count ? &q->audio_inputs[0] : NULL; clap_audio_buffer_t *ob = q->audio_outputs_count ? &q->audio_outputs[0] : NULL;
     if (!n) for (; ei < ne; ei++) event(m, q->in_events->get(q->in_events, ei), true);
@@ -142,7 +162,8 @@ static clap_process_status pl_process(const clap_plugin_t *p, const clap_process
                 if (m->fr != m->fw) { b[k] = m->fifo[m->fr]; m->fr = (m->fr + 1) & 255; } else b[k] = 0;
             }
             if (ob) for (uint32_t ch = 0; ch < ob->channel_count; ch++) for (uint32_t k = 0; k < c; k++) ob->data32[ch][i + k] = b[k];
-            i += c;
+            for (uint32_t k = 0; k < c; k++) m->scope[(m->sw + k) & 4095] = b[k];
+            m->sw += c; i += c;
         }
     }
     for (; ei < ne; ei++) event(m, q->in_events->get(q->in_events, ei), true);
@@ -186,6 +207,9 @@ static bool pa_text(const clap_plugin_t *p, clap_id id, double v, char *s, uint3
     else if (fw_of(m) == 2 && k == 2) { if (v < 0.05) snprintf(s, n, "Follow me"); else snprintf(s, n, "%.0f BPM", 55 + 130 * (v - 0.05) / 0.95); }
     else if (fw_of(m) == 2 && k == 3) snprintf(s, n, "%s", v <= 0.28 ? "Drums" : v <= 0.58 ? "Drums & bass" : "Full band");
     else if (fw_of(m) == 1 && k == 2 && fx == 7) snprintf(s, n, "%.0f BPM", 70 * pow(2, 2.1 * v));
+    else if (fw_of(m) == 3 && k == 1 && v < 0.03) snprintf(s, n, "Off");
+    else if (fw_of(m) == 3 && k == 2) { if (v < 0.001) snprintf(s, n, "Silent"); else snprintf(s, n, "%+.1f dB", 40 * log10(2 * v)); }
+    else if (fw_of(m) == 3 && k == 4 && fx == 6) snprintf(s, n, "%s", v < 0.40 ? "Octave below" : v > 0.52 ? "Octave above" : "Fuzz");
     else if (fw_of(m)) snprintf(s, n, "%.0f %%", v * 100);
     else if (fx == 4 && k == 4) snprintf(s, n, "%s", T_NEB[zone(v, 8)]);
     else if (fx == 4 && k == 0 && v >= 0.955) snprintf(s, n, "Endless");
@@ -209,7 +233,7 @@ static bool pa_parse(const clap_plugin_t *p, clap_id id, const char *t, double *
     *v = id >= P_KNOB && id < P_HOLD ? x / 100 : x; double hi = id == P_EFFECT ? 8 : id == P_FW ? FIRMWARES - 1 : 1; *v = *v < 0 ? 0 : *v > hi ? hi : *v; return true;
 }
 static void pa_flush(const clap_plugin_t *p, const clap_input_events_t *in, const clap_output_events_t *out) {
-    SELF; (void)out; bind(m); uint32_t n = in ? in->size(in) : 0; for (uint32_t i = 0; i < n; i++) event(m, in->get(in, i), true);
+    SELF; bind(m); take_edits(m, out); uint32_t n = in ? in->size(in) : 0; for (uint32_t i = 0; i < n; i++) event(m, in->get(in, i), true);
 }
 static const clap_plugin_params_t ext_params = { pa_count, pa_info, pa_value, pa_text, pa_parse, pa_flush };
 static void pl_main(const clap_plugin_t *p) {
@@ -233,8 +257,14 @@ static bool st_load(const clap_plugin_t *p, const clap_istream_t *s) {
 }
 static const clap_plugin_state_t ext_state = { st_save, st_load };
 
+#ifdef _WIN32
+#include "gui.c"
+#endif
 static const void *pl_ext(const clap_plugin_t *p, const char *id) {
     (void)p;
+#ifdef _WIN32
+    if (!strcmp(id, CLAP_EXT_GUI)) return &ext_gui;
+#endif
     if (!strcmp(id, CLAP_EXT_AUDIO_PORTS)) return &ext_ports;
     if (!strcmp(id, CLAP_EXT_PARAMS)) return &ext_params;
     if (!strcmp(id, CLAP_EXT_STATE)) return &ext_state;
@@ -243,7 +273,7 @@ static const void *pl_ext(const clap_plugin_t *p, const char *id) {
     return NULL;
 }
 static const char *const FEAT[] = { CLAP_PLUGIN_FEATURE_AUDIO_EFFECT, CLAP_PLUGIN_FEATURE_MULTI_EFFECTS, CLAP_PLUGIN_FEATURE_STEREO, NULL };
-static const clap_plugin_descriptor_t DESC = { CLAP_VERSION_INIT, "io.github.mtyas.mini-universe", "Mini Universe", "mtyas", "https://github.com/mtyas/mini-universe-lab", "", "", "1.1.0", "The Mini Universe pedal firmwares in a DAW: same sound code, choose the firmware", FEAT };
+static const clap_plugin_descriptor_t DESC = { CLAP_VERSION_INIT, "io.github.mtyas.mini-universe", "Mini Universe", "mtyas", "https://github.com/mtyas/mini-universe-lab", "", "", "1.2.0", "The Mini Universe pedal firmwares in a DAW: same sound code, choose the firmware", FEAT };
 static uint32_t f_count(const clap_plugin_factory_t *f) { (void)f; return 1; }
 static const clap_plugin_descriptor_t *f_desc(const clap_plugin_factory_t *f, uint32_t i) { (void)f; return i ? NULL : &DESC; }
 static const clap_plugin_t *f_create(const clap_plugin_factory_t *f, const clap_host_t *h, const char *id) {

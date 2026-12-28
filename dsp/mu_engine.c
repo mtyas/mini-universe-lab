@@ -12,7 +12,7 @@ static const Effect *const table[MU_EFFECTS] = { &fx_plate, &fx_hall, &fx_room, 
 #endif
 #ifdef MU_ALL                       /* the plugin holds every firmware and can change between them */
 #define SET C_.set
-SI const Effect *effect(int m) { return SET == 1 ? &mk_fx[m] : SET == 2 ? &ns_fx[m] : table[m]; }
+SI const Effect *effect(int m) { return SET == 1 ? &mk_fx[m] : SET == 2 ? &ns_fx[m] : SET == 3 ? &fu_fx[m] : table[m]; }
 void mu_set(int s) { C_.set = s; }
 #else
 #define SET MU_SET
@@ -20,8 +20,10 @@ void mu_set(int s) { C_.set = s; }
 #define effect(m) table[m]
 #elif MU_SET == 1
 #define effect(m) (&mk_fx[m])
-#else
+#elif MU_SET == 2
 #define effect(m) (&ns_fx[m])
+#else
+#define effect(m) (&fu_fx[m])
 #endif
 #endif
 struct Engine { int mode, want, zone, on, cnt, wipe; /* memory still to clear before the next effect starts */ float t[5], k[5], tapk, fade, send, dry, wet, ddry, dwet, byp; float dl[32]; int dp, la, lb; float lx; /* dry delay: from, to, how far */ };
@@ -92,7 +94,7 @@ static void control(void) {
     else if (e->law || (e->straight >> G.zone & 1)) { w = clampf(2 * m, 0, 1); d = 1 - w; } /* noon and up = effect only */
     else { d = clampf(2 - 2 * m, 0, 1); w = clampf(2 * m, 0, 1); w *= sqrt_(w); }
     if (SET == 0 && G.mode <= 4) d += mu_held * (clampf(d, 0.7f, 1) - d); /* you can always hear yourself over a frozen reverb */
-    int tails = SET || G.mode <= 4 || G.mode == 7;
+    int tails = SET == 1 || SET == 2 || (SET == 0 && (G.mode <= 4 || G.mode == 7));
     if (!G.on) { d = 1; if (!tails) w = 0; }
     d = 1 - G.fade * (1 - d);                 /* the dry signal never drops out while switching */
     w *= G.fade;
