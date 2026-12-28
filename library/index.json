@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "firmware": [
+    {
+      "id": "mini-universe-lab-1.0",
+      "name": "Mini Universe Lab",
+      "version": "1.0",
+      "date": "2026-12-28",
+      "summary": "Plate, Hall, Room, Spring, Nebula, Wow & Flutter, Drive, Delay and Modulation",
+      "tested": "Runs on one Mini Universe pedal",
+      "sha256": "6f639c7f49db5c6222c3e90757471aa800d9b7304271966666b6176076b2b42e"
+    }
+  ]
+}

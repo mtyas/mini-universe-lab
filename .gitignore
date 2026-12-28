@@ -1,0 +1,17 @@
+# made or fetched on your computer
+.venv/
+__pycache__/
+build/
+dist/
+*.spec
+firmware/toolchain/
+firmware/vendor/
+third_party/
+# full copies of a pedal contain the maker's firmware: never publish them
+backups/
+stock*.bin
+mini-universe-original-*.bin
+# measurements
+*.log
+firmware/bypass_*
+sim/

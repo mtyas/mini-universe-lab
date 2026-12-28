@@ -1,0 +1,56 @@
+name: build
+on:
+  push: {branches: [main], tags: ["v*"]}
+  pull_request:
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, name: windows}
+          - {os: ubuntu-22.04, name: linux}
+          - {os: macos-15, name: mac-apple-silicon}
+          - {os: macos-15-intel, name: mac-intel}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13"}
+      - run: pip install -r requirements.txt pyinstaller==6.22.3
+      - run: python app/test_app.py
+      - run: python tools/pack_app.py ${{ matrix.name }}
+      - uses: actions/upload-artifact@v7
+        with: {name: "app-${{ matrix.name }}", path: dist/out/*, if-no-files-found: error}
+  firmware:
+    strategy:
+      fail-fast: false
+      matrix: {os: [windows-latest, ubuntu-22.04]}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13"}
+      - run: pip install -r requirements-dev.txt
+      - run: python tools/setup.py
+      - run: python tools/test_all.py
+      - run: python -c "import hashlib; print(hashlib.sha256(open('build/fw/mu_fx.bin','rb').read()).hexdigest())"
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with: {name: plugin, path: build/MiniUniverseLab.clap}
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [app, firmware]
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {path: out, merge-multiple: true}
+      - run: |
+          for d in library/*/; do cp "$d/firmware.bin" "out/$(basename "$d").bin"; done
+          cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --title "Mini Universe Lab ${GITHUB_REF_NAME#v}" --notes-file ../docs/release-notes.md
+        env: {GH_TOKEN: "${{ github.token }}"}
