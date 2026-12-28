@@ -8,6 +8,7 @@
 #endif
 static float buf[2][65536];
 X("init") void sim_init(void) { mu_init(); }
+X("set") void sim_set(int s) { mu_set(s); mu_init(); }
 X("mode") void sim_mode(int m) { mu_mode(m); }
 X("knob") void sim_knob(int i, float v) { mu_knob(i, v); }
 X("on") void sim_on(int o) { mu_on(o); }
@@ -19,3 +20,5 @@ X("run") void sim_run(int n) { mu_process(buf[0], buf[1], n); }
 X("memory_used") int sim_mem(void) { return mu_memory(); }
 X("overflow") int sim_ovf(void) { return mu_overflow; }
 X("zone") int sim_zone(void) { return mu_zone; }
+extern float ns_info(int what);
+X("info") float sim_info(int w) { return ns_info(w); }

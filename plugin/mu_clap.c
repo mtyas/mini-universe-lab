@@ -8,7 +8,7 @@
 #include "../dsp/mu_core.h"
 #include "../dsp/mu_engine.h"
 
-enum { P_EFFECT, P_BYPASS, P_KNOB, P_HOLD = P_KNOB + 5, P_COUNT }; /* P_HOLD = keeping the footswitch down */
+enum { P_EFFECT, P_BYPASS, P_KNOB, P_HOLD = P_KNOB + 5, P_FW, P_COUNT }; /* P_HOLD = keeping the footswitch down */
 static const char *const FXN[9] = { "Plate", "Hall", "Room", "Spring", "Nebula", "Wow & Flutter", "Drive", "Delay", "Modulation" };
 static const char *const KN[9][5] = {
     { "Decay", "Mix", "Pre-delay", "Tone", "Movement" }, { "Decay", "Mix", "Pre-delay", "Tone", "Movement" },
@@ -24,6 +24,20 @@ static const char *const T_MOD[8] = { "Chorus", "Ensemble", "Flanger", "Phaser",
 static const char *const T_PAT[5] = { "Even", "Dotted", "Gallop", "Golden", "Swell" };
 static const char *const K_DLY[7] = { "Tone", "Age", "Grit", "Movement", "Pattern", "Tone", "Smear" };
 static const char *const K_MOD[8] = { "Feedback", "Shimmer", "Feedback", "Feedback", "Drift", "Shape", "Horn Drive", "Tone" };
+/* the other firmwares: names of the effects, their knobs and the choices on the last knob */
+#define FIRMWARES 3
+static const char *const FWN[FIRMWARES] = { "Mini Universe Lab", "Masquerade", "Night Shift" };
+static const char *const FX2[2][9] = { { "Organ", "Tape Keys", "String Machine", "Electric Keys", "Bells & Bars", "Lead Synth", "Bass Synth", "Arpeggiator", "Cosmos" }, { "Rock", "Funk", "Jazz", "Hip-hop", "House", "Electro", "Latin", "Dub", "Dream" } };
+static const char *const KN2[2][9][5] = { {
+    { "Drive", "Mix", "Rotor", "Tone", "Organ" }, { "Swell", "Mix", "Wobble", "Tone", "Tape" }, { "Swell", "Mix", "Motion", "Filter", "Sound" }, { "Ring", "Mix", "Tremolo", "Tone", "Keys" }, { "Ring", "Mix", "Tremolo", "Tone", "Bell" },
+    { "Glide", "Mix", "Vibrato", "Filter", "Sound" }, { "Length", "Mix", "Growl", "Filter", "Sound" }, { "Length", "Mix", "Speed", "Filter", "Pattern" }, { "Sustain", "Mix", "Sparks", "Colour", "Scene" } }, {
+    { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" },
+    { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" } } };
+static const char *const ZN2[2][9][8] = { {
+    { "Jazz", "Full", "Soul", "Combo", "Pipe flutes", "Cathedral", "Harmonium", "Percussive" }, { "Strings", "Flute", "Choir", "Cellos", "Brass", "Oboe", "High choir", "Strings & flute" }, { "String machine", "Warm pad", "Pulse pad", "Slow sweep", "Brass pad", "Glass", "Voices", "Dark" },
+    { "Tine piano", "Reed piano", "FM piano", "Clav", "Harpsichord", "Felt", "Toy piano", "Sub keys" }, { "Vibraphone", "Marimba", "Kalimba", "Music box", "Tubular bells", "Gamelan", "Glass", "Steel drum" }, { "Saw lead", "Super saw", "Square", "Acid", "Theremin", "Talker", "FM lead", "Trumpet" },
+    { "Round", "Sub", "Reese", "Acid", "FM", "Upright", "Pick", "Fat square" }, { "Up", "Up & down", "Marimba weave", "FM valley", "Rhythm chords", "Music box fall", "Acid jumps", "Tine cascade" }, { "Warm orbit", "String nebula", "Choir of stars", "Ice", "Deep space", "Solar wind", "Pipes adrift", "Horizon" } }, {
+    { "Straight", "Driving", "Ballad", "Punk" }, { "Tight", "Syncopated", "Sixteenths", "Heavy" }, { "Swing", "Slow walk", "Up", "Two in the bar" }, { "Boom bap", "Laid back", "Bounce", "Half time" }, { "House", "Techno", "Deep", "Broken" }, { "Classic", "Machine", "Slow bass", "Bossa box" }, { "Samba", "Clave", "Afrobeat", "Caravan" }, { "One drop", "Stepper", "Four square", "Empty" }, { "Pulse", "Tide", "Constellation", "Rain" } } };
 static int zone(double v, int n) { int z = (int)((float)v * (float)n); return z >= n ? n - 1 : z; } /* same rounding as the engine */
 
 /* ---------- windowed-sinc sample-rate converter ---------- */
@@ -66,16 +80,18 @@ static void bind(Mu *m) { mu_inst = m->mem; }
 static void push_param(Mu *m, int id) {
     if (id == P_EFFECT) mu_mode((int)(m->v[id] + 0.5)); else if (id == P_BYPASS) mu_on(m->v[id] < 0.5); else if (id == P_HOLD) mu_hold(m->v[id] >= 0.5); else mu_knob(id - P_KNOB, (float)m->v[id]);
 }
-static int type_of(const Mu *m) { int e = (int)m->v[P_EFFECT]; return e == 7 ? zone(m->v[P_KNOB + 4], 7) : e == 8 ? zone(m->v[P_KNOB + 4], 8) : 0; }
-static int face(const Mu *m) { return (int)m->v[P_EFFECT] * 16 + type_of(m); }
+static int fw_of(const Mu *m) { return (int)(m->v[P_FW] + 0.5); }
+static int type_of(const Mu *m) { if (fw_of(m)) return 0; int e = (int)m->v[P_EFFECT]; return e == 7 ? zone(m->v[P_KNOB + 4], 7) : e == 8 ? zone(m->v[P_KNOB + 4], 8) : 0; }
+static int face(const Mu *m) { return fw_of(m) * 256 + (int)m->v[P_EFFECT] * 16 + type_of(m); }
 static const char *knob_name(const Mu *m, int k) {
-    int e = (int)m->v[P_EFFECT]; return k == 3 && e == 7 ? K_DLY[type_of(m)] : k == 3 && e == 8 ? K_MOD[type_of(m)] : KN[e][k];
+    int e = (int)m->v[P_EFFECT]; if (fw_of(m)) return KN2[fw_of(m) - 1][e][k]; return k == 3 && e == 7 ? K_DLY[type_of(m)] : k == 3 && e == 8 ? K_MOD[type_of(m)] : KN[e][k];
 }
+static void engine_start(Mu *m) { bind(m); mu_set((int)m->v[P_FW]); mu_init(); for (int i = 0; i < P_FW; i++) push_param(m, i); }
 static void set_param(Mu *m, clap_id id, double v, bool live) {
     if (id >= P_COUNT || !(v == v)) return;
-    double hi = id == P_EFFECT ? 8 : 1; v = v < 0 ? 0 : v > hi ? hi : v;
-    if (id <= P_BYPASS || id == P_HOLD) v = floor(v + 0.5);
-    m->v[id] = v; if (live) push_param(m, (int)id);
+    double hi = id == P_EFFECT ? 8 : id == P_FW ? FIRMWARES - 1 : 1; v = v < 0 ? 0 : v > hi ? hi : v;
+    if (id <= P_BYPASS || id >= P_HOLD) v = floor(v + 0.5);
+    if (id == P_FW) { if (m->v[id] == v) return; m->v[id] = v; if (live) engine_start(m); } else { m->v[id] = v; if (live) push_param(m, (int)id); }
     if (face(m) != m->shown) m->host->request_callback(m->host); /* knob names follow the effect and its type */
 }
 static void event(Mu *m, const clap_event_header_t *e, bool live) {
@@ -90,7 +106,7 @@ static bool pl_init(const clap_plugin_t *p) {
 }
 static void pl_destroy(const clap_plugin_t *p) { SELF; free(m->mem); free(m->in); free(m->out); free(m); }
 static void engine_reset(Mu *m) {
-    bind(m); mu_init(); for (int i = 0; i < P_COUNT; i++) push_param(m, i);
+    engine_start(m);
     if (m->resample) { rs_init(m->in, m->rate, FS); rs_init(m->out, FS, m->rate); }
     memset(m->fifo, 0, sizeof m->fifo); m->fr = 0; m->fw = 4;
 }
@@ -153,6 +169,7 @@ static bool pa_info(const clap_plugin_t *p, uint32_t i, clap_param_info_t *o) {
     if (i == P_EFFECT) { o->flags |= CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_ENUM; o->max_value = 8; snprintf(o->name, sizeof o->name, "Effect"); }
     else if (i == P_BYPASS) { o->flags |= CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_BYPASS; snprintf(o->name, sizeof o->name, "Bypass"); }
     else if (i == P_HOLD) { o->flags |= CLAP_PARAM_IS_STEPPED; snprintf(o->name, sizeof o->name, "Hold (freeze / fast)"); }
+    else if (i == P_FW) { o->flags |= CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_ENUM; o->max_value = FIRMWARES - 1; snprintf(o->name, sizeof o->name, "Firmware"); }
     else { o->default_value = 0.5; snprintf(o->name, sizeof o->name, "%s", knob_name(m, (int)i - P_KNOB)); }
     return true;
 }
@@ -160,9 +177,16 @@ static bool pa_value(const clap_plugin_t *p, clap_id id, double *v) { SELF; if (
 static bool pa_text(const clap_plugin_t *p, clap_id id, double v, char *s, uint32_t n) {
     SELF; int fx = (int)m->v[P_EFFECT], k = (int)id - P_KNOB;
     if (id >= P_COUNT) return false;
-    if (id == P_EFFECT) { int e = (int)(v + 0.5); snprintf(s, n, "%s", FXN[e < 0 ? 0 : e > 8 ? 8 : e]); }
+    if (id == P_EFFECT) { int e = (int)(v + 0.5); e = e < 0 ? 0 : e > 8 ? 8 : e; snprintf(s, n, "%s", fw_of(m) ? FX2[fw_of(m) - 1][e] : FXN[e]); }
+    else if (id == P_FW) { int e = (int)(v + 0.5); snprintf(s, n, "%s", FWN[e < 0 ? 0 : e >= FIRMWARES ? FIRMWARES - 1 : e]); }
     else if (id == P_BYPASS) snprintf(s, n, "%s", v < 0.5 ? "On" : "Bypassed");
     else if (id == P_HOLD) snprintf(s, n, "%s", v < 0.5 ? "Off" : "Held");
+    else if (fw_of(m) == 1 && k == 4) snprintf(s, n, "%s", ZN2[0][fx][zone(v, 8)]);
+    else if (fw_of(m) == 2 && k == 4) snprintf(s, n, "%s", ZN2[1][fx][zone(v, 4)]);
+    else if (fw_of(m) == 2 && k == 2) { if (v < 0.05) snprintf(s, n, "Follow me"); else snprintf(s, n, "%.0f BPM", 55 + 130 * (v - 0.05) / 0.95); }
+    else if (fw_of(m) == 2 && k == 3) snprintf(s, n, "%s", v <= 0.28 ? "Drums" : v <= 0.58 ? "Drums & bass" : "Full band");
+    else if (fw_of(m) == 1 && k == 2 && fx == 7) snprintf(s, n, "%.0f BPM", 70 * pow(2, 2.1 * v));
+    else if (fw_of(m)) snprintf(s, n, "%.0f %%", v * 100);
     else if (fx == 4 && k == 4) snprintf(s, n, "%s", T_NEB[zone(v, 8)]);
     else if (fx == 4 && k == 0 && v >= 0.955) snprintf(s, n, "Endless");
     else if (fx == 6 && k == 4) snprintf(s, n, "%s", T_DRV[zone(v, 8)]);
@@ -176,13 +200,13 @@ static bool pa_text(const clap_plugin_t *p, clap_id id, double v, char *s, uint3
 }
 static bool pa_parse(const clap_plugin_t *p, clap_id id, const char *t, double *v) {
     if (id >= P_COUNT) return false;
-    int steps = id == P_EFFECT ? 9 : id == P_BYPASS || id == P_HOLD ? 2 : 1000; char b[64];
+    int steps = id == P_EFFECT ? 9 : id == P_BYPASS || id == P_HOLD ? 2 : id == P_FW ? FIRMWARES : 1000; char b[64];
     for (int i = 0; i < steps; i++) { /* match any text this parameter can show */
         double x = steps <= 9 ? i : (i + 0.5) / 1000.0;
         pa_text(p, id, x, b, sizeof b); if (!strcmp(b, t)) { *v = x; return true; }
     }
     char *e; double x = strtod(t, &e); if (e == t) return false;
-    *v = id >= P_KNOB && id != P_HOLD ? x / 100 : x; double hi = id == P_EFFECT ? 8 : 1; *v = *v < 0 ? 0 : *v > hi ? hi : *v; return true;
+    *v = id >= P_KNOB && id < P_HOLD ? x / 100 : x; double hi = id == P_EFFECT ? 8 : id == P_FW ? FIRMWARES - 1 : 1; *v = *v < 0 ? 0 : *v > hi ? hi : *v; return true;
 }
 static void pa_flush(const clap_plugin_t *p, const clap_input_events_t *in, const clap_output_events_t *out) {
     SELF; (void)out; bind(m); uint32_t n = in ? in->size(in) : 0; for (uint32_t i = 0; i < n; i++) event(m, in->get(in, i), true);
@@ -194,16 +218,16 @@ static void pl_main(const clap_plugin_t *p) {
 }
 
 /* ---------- state ---------- */
-static bool st_save(const clap_plugin_t *p, const clap_ostream_t *s) {
-    SELF; char b[8 + P_HOLD * sizeof(double)]; memcpy(b, "MUNIV\0\0\1", 8); memcpy(b + 8, m->v, sizeof b - 8); /* a held switch is not a setting */
+static bool st_save(const clap_plugin_t *p, const clap_ostream_t *s) { /* the firmware first; a held switch is not a setting */
+    SELF; char b[8 + (P_HOLD + 1) * sizeof(double)]; memcpy(b, "MUNIV\0\0\2", 8); memcpy(b + 8, &m->v[P_FW], sizeof(double)); memcpy(b + 16, m->v, P_HOLD * sizeof(double));
     for (size_t i = 0; i < sizeof b;) { int64_t r = s->write(s, b + i, sizeof b - i); if (r <= 0) return false; i += (size_t)r; }
     return true;
 }
 static bool st_load(const clap_plugin_t *p, const clap_istream_t *s) {
-    SELF; char b[8 + P_HOLD * sizeof(double)]; double v[P_HOLD];
+    SELF; char b[8 + (P_HOLD + 1) * sizeof(double)]; double v[P_HOLD + 1];
     for (size_t i = 0; i < sizeof b;) { int64_t r = s->read(s, b + i, sizeof b - i); if (r <= 0) return false; i += (size_t)r; }
-    if (memcmp(b, "MUNIV\0\0\1", 8)) return false;
-    memcpy(v, b + 8, sizeof v); bind(m); for (int i = 0; i < P_HOLD; i++) set_param(m, (clap_id)i, v[i], true);
+    if (memcmp(b, "MUNIV\0\0\2", 8)) return false;
+    memcpy(v, b + 8, sizeof v); bind(m); set_param(m, P_FW, v[0], true); for (int i = 0; i < P_HOLD; i++) set_param(m, (clap_id)i, v[i + 1], true);
     if (m->hp && m->hp->rescan) m->hp->rescan(m->host, CLAP_PARAM_RESCAN_VALUES | CLAP_PARAM_RESCAN_TEXT);
     return true;
 }
@@ -218,8 +242,8 @@ static const void *pl_ext(const clap_plugin_t *p, const char *id) {
     if (!strcmp(id, CLAP_EXT_TAIL)) return &ext_tail;
     return NULL;
 }
-static const char *const FEAT[] = { CLAP_PLUGIN_FEATURE_AUDIO_EFFECT, CLAP_PLUGIN_FEATURE_MULTI_EFFECTS, CLAP_PLUGIN_FEATURE_REVERB, CLAP_PLUGIN_FEATURE_STEREO, NULL };
-static const clap_plugin_descriptor_t DESC = { CLAP_VERSION_INIT, "local.mini-universe-lab-07", "Mini Universe Lab 0.7", "Homebrew", "", "", "", "0.7.0", "Nine effects for the Mini Universe pedal, for auditioning in a DAW", FEAT };
+static const char *const FEAT[] = { CLAP_PLUGIN_FEATURE_AUDIO_EFFECT, CLAP_PLUGIN_FEATURE_MULTI_EFFECTS, CLAP_PLUGIN_FEATURE_STEREO, NULL };
+static const clap_plugin_descriptor_t DESC = { CLAP_VERSION_INIT, "io.github.mtyas.mini-universe", "Mini Universe", "mtyas", "https://github.com/mtyas/mini-universe-lab", "", "", "1.1.0", "The Mini Universe pedal firmwares in a DAW: same sound code, choose the firmware", FEAT };
 static uint32_t f_count(const clap_plugin_factory_t *f) { (void)f; return 1; }
 static const clap_plugin_descriptor_t *f_desc(const clap_plugin_factory_t *f, uint32_t i) { (void)f; return i ? NULL : &DESC; }
 static const clap_plugin_t *f_create(const clap_plugin_factory_t *f, const clap_host_t *h, const char *id) {

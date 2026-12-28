@@ -5,8 +5,8 @@ from concurrent.futures import ProcessPoolExecutor
 R = pathlib.Path(__file__).resolve().parent.parent; FS = 44100
 NAMES = ["plate","hall","room","spring","nebula","wow","drive","delay","mod"]
 class Mu:
-    def __init__(s):
-        s.l = ctypes.CDLL(str(R/"build"/"mu.dll")); s.l.sim_knob.argtypes=[ctypes.c_int, ctypes.c_float]
+    def __init__(s, lib="mu.dll"):
+        s.l = ctypes.CDLL(str(R/"build"/lib)); s.l.sim_knob.argtypes=[ctypes.c_int, ctypes.c_float]
         for f in ("sim_in","sim_out"): getattr(s.l,f).restype = ctypes.POINTER(ctypes.c_float)
         s.i = np.ctypeslib.as_array(s.l.sim_in(),(65536,)); s.o = np.ctypeslib.as_array(s.l.sim_out(),(65536,))
     def setup(s, m, k): s.l.sim_init(); s.knobs(k); s.l.sim_mode(m); s.run(np.zeros(FS//2))

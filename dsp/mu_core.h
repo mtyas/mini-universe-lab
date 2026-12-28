@@ -4,6 +4,9 @@
 #define MU_CORE_H
 #include <stdint.h>
 
+#ifndef MU_SET
+#define MU_SET 0                    /* which firmware: 0 Lab, 1 Masquerade, 2 Night Shift */
+#endif
 #define FS 44100.0f
 #define CTL 16                      /* samples per control tick */
 #define ARENA_FLOATS (288 * 1024 / 4) /* the pedal's free SRAM pool */
@@ -60,7 +63,14 @@ extern _Thread_local char *mu_inst;
 #endif
 #define STATE(type, slot) (*(struct type *)(void *)(mu_inst + (slot) * MU_SLOT))
 #define FITS(type) _Static_assert(sizeof(struct type) <= MU_SLOT, "state too big")
-struct Common { uint32_t seed; int zone, used, overflow, lat, on, hold; float hz, tap, beat; };
+struct Common { uint32_t seed; int zone, used, overflow, lat, on, hold;
+#ifdef MU_ALL
+    int set;
+#endif
+#if MU_SET || defined MU_ALL
+    int lean;                       /* set when the chip is nearly full: the synthesizer lets its quietest note go */
+#endif
+    float hz, tap, beat; };
 #define C_ (*(struct Common *)(void *)(mu_inst + SL_COMMON * MU_SLOT))
 #define mu_seed C_.seed
 #define mu_zone C_.zone
@@ -126,6 +136,7 @@ typedef struct {
     uint8_t latency;                      /* dry delay needed to line up with the wet */
     uint16_t straight;                    /* modes (one bit each) that use the straight crossfade even when law is 0 */
 } Effect;
+extern const Effect mk_fx[9], ns_fx[9]; /* Masquerade, Night Shift */
 extern const Effect fx_plate, fx_hall, fx_room, fx_spring, fx_nebula, fx_wow, fx_drive, fx_delay, fx_mod;
 /* mu_zone = the mode PARAM 3 currently selects */
 #endif

@@ -38,6 +38,9 @@ static void mb_input(const int32_t *in, int n, uint32_t (*clock)(void)) {
     if (mb.slot) { mb_copy(mb.slot); mb.slot = 0; mb.queued = 0; } else mb.queued = 1;
     mb.blocks++; if (pi > mb.play) mb.play = pi; mb.in_peak = pi > mb.in_peak ? pi : mb.in_peak; mb.out_peak = po > mb.out_peak ? po : mb.out_peak;
     uint32_t t = clock() - t0; mb.load += (int32_t)(t - mb.load) / 8; if (t > mb.load_max) mb.load_max = t;
+#if MU_SET
+    if (t > MB_BUDGET - MB_BUDGET / 7) C_.lean = 1;
+#endif
     if (t > MB_BUDGET) mb.late++;
     /* too slow for real time: give up the effect rather than starve the controls and the USB console */
     mb.hot = t > MB_BUDGET - MB_BUDGET / 16 ? mb.hot + 1 : mb.hot > 0 ? mb.hot - 1 : 0;
