@@ -104,7 +104,7 @@ static void bank(Ear *e, int from, int to, float s) {
 }
 int ear_tick(Ear *e, float x) {
     float a = absf(x); /* set itself to how loud this guitar arrives: a pedal's input is far quieter than a recording */
-    if (a > e->ref) e->ref += 0.002f * (a - e->ref);
+    if (a > e->ref) e->ref += 0.012f * (a - e->ref);
     x *= e->gain; a *= e->gain; e->fast += (a > e->fast ? 0.02f : 0.0009f) * (a - e->fast); e->slow += 0.0006f * (a - e->slow);
     e->x[e->xp & 31] = x; e->xp++;
     if (++e->sub == 4) {

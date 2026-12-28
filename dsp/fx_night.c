@@ -163,7 +163,7 @@ static void night_ctl(const float *k) {
     for (int i = 0; i < D_N; i++) if (N.d[i].d) { N.d[i].a *= N.d[i].da; N.d[i].n *= N.d[i].dn; N.d[i].pe *= N.d[i].dp; if (N.d[i].a < 0.0004f && N.d[i].n < 0.0004f) N.d[i].d = 0; }
     N.duck *= 0.996f;
 }
-static const float gain[9] = { 0.69f, 1.16f, 1.16f, 0.98f, 1.13f, 0.71f, 0.90f, 0.75f, 0.37f };   /* measured: about 3 dB over the guitar */
+static const float gain[9] = { 0.59f, 1.00f, 0.84f, 0.74f, 0.89f, 0.59f, 0.66f, 0.56f, 0.29f };   /* measured: about 3 dB over the guitar */
 static float night_run(float x) {
     const Style *q = &style[N.g];
     N.hs += absf(x - N.hx); N.hx = x; if (ear_tick(N.e, x)) listen();

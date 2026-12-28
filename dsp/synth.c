@@ -29,7 +29,7 @@ SVoice *sy_on(Synth *s, int id, float f, float vel) {
     if (!v) { /* a free voice, else the quietest that is already let go, else the quietest */
         int room = s->p->uni > 1 && s->p->uni < 5 ? 6 : SY_V;   /* thick sounds cost more */
         float best = 1e9f; for (int i = 0; i < room; i++) { SVoice *w = &s->v[i]; float c = !w->on ? -1 : w->env * w->vel + (w->gate ? 2 : 0); if (c < best) { best = c; v = w; } }
-        if (!v->on) { v->s1 = v->s2 = v->env = v->sm = 0; v->f = f; for (int i = 0; i < 7; i++) v->ph[i] = (uint32_t)(int32_t)(noise() * 2.1e9f); v->p2 = 0; }
+        if (!v->on) { v->s1 = v->s2 = v->env = v->sm = 0; v->f = f; for (int i = 0; i < 7; i++) v->ph[i] = s->p->uni > 1 && s->p->uni < 5 ? (uint32_t)(int32_t)(noise() * 2.1e9f) : 0; /* chance only where copies are detuned: otherwise it would decide the level */ v->p2 = 0; }
         else v->f = f;
         v->vph = rnd01();
     }

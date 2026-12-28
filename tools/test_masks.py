@@ -17,6 +17,9 @@ def face(g):
         if pk > 3.2: bad.append(f"type {t}: peaks {pk:.1f}x")
         setup(u, g, k); yq = u.run(phrase(.08)); d = db(rms(yq)) - db(rms(x)) + 22
         if abs(d - lv[-1]) > 5: bad.append(f"type {t}: a quiet guitar changes the balance by {d - lv[-1]:+.1f} dB")
+        r = []
+        for i in range(5): setup(u, g, k); u.run(np.zeros(777 * i + 1)); r.append(db(rms(u.run(x if g == 7 else x[:FS])))) # a pattern needs the whole phrase to be judged
+        if max(r) - min(r) > 4: bad.append(f"type {t}: luck changes the level by {max(r) - min(r):.1f} dB")
         for kk in ([1, 1, 1, 1, k[4]], [0, 1, 0, 0, k[4]], [1, 1, 0, 1, k[4]]):
             setup(u, g, kk); z = u.run(np.concatenate([rng.uniform(-.9, .9, FS), x[:FS * 2], np.zeros(FS * 8)]))
             if not np.isfinite(z).all(): bad.append(f"type {t}: broken numbers")

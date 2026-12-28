@@ -15,3 +15,4 @@ mini-universe-original-*.bin
 *.log
 firmware/bypass_*
 sim/
+*.stackdump
