@@ -1,7 +1,11 @@
 /* Entry points for the test library */
 #include "mu_core.h"
 #include "mu_engine.h"
+#ifdef _WIN32
 #define X(n) __declspec(dllexport)
+#else
+#define X(n)
+#endif
 static float buf[2][65536];
 X("init") void sim_init(void) { mu_init(); }
 X("mode") void sim_mode(int m) { mu_mode(m); }
