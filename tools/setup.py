@@ -13,6 +13,11 @@ VER = "pi32v2-llvm-23.1.6-2"; LLVM = "https://github.com/jvitkauskas/pi32v2-llvm
 TOOLS = {"windows-x64": "0b101ba4919c418f5708e4784bd6fc0b5c444300148e2c1fa213ddbe0d3a1d98", "linux-x64": "b9aa6878a3e9863d54f7dea96ec5dd2e4f438b02a1503f7b042fa601bb5e4c22", "linux-arm64": "db3ddf80182c281179a9a97eb499828621c2d0e436824557d60e23fb1e89e1a2",
     "macos-arm64": "15fec313f90cfe15d8eb5e897059e2c679c844393c579f8b65b34567f4c2f513", "macos-x64": "1254ade18b3f537009fbcfb35d230bfbf17b4fb48b43e5f56ce3fa8b391798b5"}
 CLAP = "e0657772aac32bb40ab383d9bc2e342ee77aab6a"
+WRAPPER = "c3a2531a5e66572b4246fc64271e2103d0de37bb" # v0.18.0
+VST3 = { # SDK 3.8.0, the one clap-wrapper is written for
+    "base": "3d2e82f8e6bff59c1d8b7a27491a29c2286b5206",
+    "pluginterfaces": "31d6eeba6daaa3e2a8bfbe3e7a90ca0b7fbfbc1c",
+    "public.sdk": "a3911a4615dabbfdfd9d181ee26b05c70c289a95" }
 def get(url, sha):
     b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "setup"}), timeout=120).read(); h = hashlib.sha256(b).hexdigest()
     if sha and h != sha: sys.exit(f"{url}\nis not the expected file (sha256 {h}). Nothing kept.")
@@ -29,10 +34,14 @@ def main():
         if ext == ".zip": zipfile.ZipFile(b).extractall(T)
         else: tarfile.open(fileobj=b).extractall(T, filter="data")
     print("ok firmware/toolchain")
-    C = R / "third_party/clap"
-    if not (C / "include/clap/clap.h").exists():                    # headers only; git checks the commit id
-        import subprocess
-        C.parent.mkdir(exist_ok=True); subprocess.run(["git", "init", "-q", str(C)], check=True)
-        for a in (["fetch", "-q", "--depth", "1", "https://github.com/free-audio/clap", CLAP], ["checkout", "-q", CLAP]): subprocess.run(["git", "-C", str(C), *a], check=True)
-    print("ok third_party/clap")
+    git("third_party/clap", "https://github.com/free-audio/clap", CLAP, "include/clap/clap.h")
+    if sys.platform == "win32": # for the VST3 version of the plugin; the wrapper and the SDK are both MIT
+        git("third_party/clap-wrapper", "https://github.com/free-audio/clap-wrapper", WRAPPER, "src/wrapasvst3.cpp")
+        for d, c in VST3.items(): git(f"third_party/vst3sdk/{d}", f"https://github.com/steinbergmedia/vst3_{d.replace('.', '_')}", c, "LICENSE.txt")
+def git(to, url, commit, has): # only this one state of the sources; git itself checks the commit id
+    import subprocess
+    C = R / to; run = lambda *a: subprocess.run(["git", "-C", str(C), *a], check=True, capture_output=True, text=True).stdout.strip()
+    if not ((C / has).exists() and (C / ".git").exists() and run("rev-parse", "HEAD") == commit):
+        C.mkdir(parents=True, exist_ok=True); run("init", "-q"); run("fetch", "-q", "--depth", "1", url, commit); run("checkout", "-q", "-f", "FETCH_HEAD")
+    print("ok", to)
 if __name__ == "__main__": main()

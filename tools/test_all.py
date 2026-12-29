@@ -11,10 +11,11 @@ def c_test(n, *more):
     exe = B / f"{n}.exe"; c, o = run(PY, "-m", "ziglang", "cc", "-O2", "-DMU_SINGLE", "-o", exe, R / "firmware" / f"{n}.c", *more, *([] if WIN else ["-lm"])); return (c, o) if c else run(exe)
 J = {n: (lambda p=p: run(PY, p)) for n, p in {"app": "app/test_app.py", "flash tool": "firmware/test_pedal.py", "light": "firmware/test_light.py", "sound": "tools/test_dsp.py", "character": "tools/check_character.py", "nebula": "tools/test_nebula.py", "footswitch sound": "tools/test_switch.py", "hearing": "tools/test_ear.py"}.items()}
 J.update({"audio blocks": lambda: c_test("test_block", *DSP), "footswitch": lambda: c_test("test_switch_fw"), "selector": lambda: c_test("test_rotary")})
-if WIN: J["plugin"] = lambda: run(B / "test_host.exe", B / "MiniUniverseLab.clap")
+if WIN: J.update({"plugin": lambda: run(B / "test_host.exe", B / "MiniUniverse.clap"), "window": lambda: run(B / "test_gui.exe", B / "MiniUniverse.clap", B / "gui"), "vst3": lambda: run(PY, "tools/test_vst3.py")})
 def timed(n): t = time.time(); c, o = J[n](); return n, c, o, time.time() - t
-c, o = run(PY, "tools/build.py")
-if c: sys.exit(o)
+for p in ("tools/build.py", "tools/build_vst3.py")[:1 + WIN]:
+    c, o = run(PY, p)
+    if c: sys.exit(o)
 bad = 0
 with ThreadPoolExecutor(3) as ex:
     for n, c, o, t in ex.map(timed, J): bad += c != 0; print(f"{'FAIL' if c else 'ok  '} {n} ({t:.0f} s)" + ("\n" + o[-3000:] if c else ""), flush=True)
