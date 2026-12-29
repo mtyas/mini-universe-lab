@@ -21,5 +21,7 @@ with ThreadPoolExecutor(3) as ex:
     for n, c, o, t in ex.map(timed, J): bad += c != 0; print(f"{'FAIL' if c else 'ok  '} {n} ({t:.0f} s)" + ("\n" + o[-3000:] if c else ""), flush=True)
 for n, p in (("masquerade", "tools/test_masks.py"), ("night shift", "tools/test_night.py"), ("furnace", "tools/test_furnace.py"), ("terrarium", "tools/test_terra.py"), ("matter", "tools/test_matter.py")): # these use every core and time themselves
     c, o = run(PY, p); bad += c != 0; print("FAIL" if c else "ok  ", n + ("\n" + o[-3000:] if c else ""), flush=True)
-for n in ("fx", "masquerade", "night", "furnace", "terrarium", "matter"): c, o = run(PY, "firmware/build_fw.py", n); bad += c != 0; print("FAIL" if c else "ok  ", "firmware", n, "\n" + o[-900:])
+with ThreadPoolExecutor(3) as ex:
+    F = ("fx", "masquerade", "night", "furnace", "terrarium", "matter")
+    for n, (c, o) in zip(F, ex.map(lambda n: run(PY, "firmware/build_fw.py", n), F)): bad += c != 0; print("FAIL" if c else "ok  ", "firmware", n, "\n" + o[-900:])
 sys.exit(bad != 0)

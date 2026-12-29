@@ -15,6 +15,7 @@ def entries(index):
         if all(isinstance(e.get(k), str) for k in ("id", "name", "version", "sha256")) and re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,60}", e["id"]) and ".." not in e["id"] and re.fullmatch(r"[0-9a-f]{64}", e["sha256"]):
             out.append({k: v for k, v in e.items() if isinstance(v, str)})
     return out
+def untried(e): return e.get("tested", "").lower().startswith("not yet")
 class Shelf:
     def __init__(s, shipped, own, backups):
         s.shipped, s.own, s.backups = Path(shipped), Path(own), Path(backups); s.new = []
@@ -22,12 +23,12 @@ class Shelf:
         try: return entries(json.loads((root / "index.json").read_text("utf8")))
         except (OSError, ValueError, AttributeError): return []
     def list(s):
-        """Everything installable, newest first. 'folder' is where its files are, or None while it is only online."""
+        """Everything installable, newest first, those never tried on a pedal last. 'folder' is where its files are, or None while it is only online."""
         out = {}
         for root in (s.shipped, s.own):
             for e in s._read(root): out.setdefault(e["id"], {**e, "folder": root / e["id"]})
         for e in s.new: out.setdefault(e["id"], {**e, "folder": None})
-        return sorted(out.values(), key=lambda e: (e.get("date", ""), e["version"]), reverse=True)
+        return sorted(out.values(), key=lambda e: (not untried(e), e.get("date", ""), e["version"]), reverse=True)
     def look_online(s, get=None):
         """Read the list on GitHub. Returns how many firmwares are new here."""
         s.new = entries(json.loads((get or fetch)("index.json", 1 << 20))); return sum(e["folder"] is None for e in s.list())

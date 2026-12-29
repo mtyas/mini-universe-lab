@@ -18,9 +18,10 @@ python -m venv .venv
 You get:
 
 - `build/fw/mu_fx.bin`: the firmware. In the app, choose **Add a file** to install it.
-- `build/MiniUniverseLab.clap`: the same sound code as a Windows plugin.
+- `build/fw/mu_masquerade.bin`, `mu_night.bin`, `mu_furnace.bin`, `mu_terrarium.bin`, `mu_matter.bin`: the other five.
+- `build/MiniUniverse.clap` and `build/MiniUniverse.vst3`: the same sound code as Windows plugins.
 
-The unchanged source gives exactly the published 1.0 file, so you can check what you are flashing.
+The unchanged source gives exactly the published files, so you can check what you are flashing.
 
 ## Listen on the computer first
 
@@ -32,7 +33,7 @@ The effects in `dsp/` are plain C with no hardware access. The plugin, the tests
 
 1. Copy it to `dsp/`.
 2. In `dsp/mu_engine.c`, add `extern const Effect fx_example;` above `table`, and in `table` change `&fx_wow` to `&fx_example`.
-3. Add the file to the source lists in `tools/build.py` and `firmware/build_fw.py`. In `tools/build.py`, also change `SRC[:5]` to `SRC[:-1]` and keep `exports.c` last.
+3. Add the file to the source lists in `tools/build.py` (keep `exports.c` last) and `firmware/build_fw.py`.
 4. For the plugin's knob names, edit the tables at the top of `plugin/mu_clap.c`.
 
 An effect is three functions and four settings:
@@ -48,6 +49,24 @@ An effect is three functions and four settings:
 | `straight` | types that use law 1 while the rest use law 0, one bit each |
 
 The engine also handles click-free switching, the tails after bypass and a safety limiter. It gives tails to positions 1 to 5 and 8, by position number, so look at `mu_engine.c` if you move effects around.
+
+## A whole new set of nine
+
+One source tree makes six firmwares. `MU_SET` in `dsp/mu_core.h` says which: the pedal build compiles one set, the plugin all of them. To add yours:
+
+1. Write a file with nine effects, like `dsp/fx_terra.c`, and declare its table in `mu_core.h`.
+2. Add the set to `effect()` in `dsp/mu_engine.c`, to `SRC` in `tools/build.py`, and to `SETS` and `DSP` in `firmware/build_fw.py`.
+3. Add its names to the tables in `plugin/mu_clap.c` and a picture to `plugin/gui.c`.
+
+Parts you can build on:
+
+- `dsp/ear.h` finds up to six notes at once, with their strength and the moment they were picked
+- `dsp/synth.h` and `waves.h`: a polyphonic synthesizer, up to the job of organs, strings, bells and leads
+- `dsp/over.h`: oversampling, for clean distortion
+- `dsp/space.h`: a small reverb
+- `dsp/fx_night.c`: drums, and finding the tempo of what is played
+
+**The new five have not run on a pedal.** Their load is estimated on a computer against effects we did measure, and can be off by a third.
 
 ## What the chip can do
 
@@ -151,7 +170,7 @@ library/your-firmware-1.0/
     cheatsheet.png
 ```
 
-The `id` is the folder's name, and `sha256` is the checksum of `firmware.bin`. Run `python app/test_app.py`, then open a pull request that says which pedal you tested on and links to your source. The app offers it to everyone under **Look online**.
+The `id` is the folder's name, and `sha256` is the checksum of `firmware.bin`. `tested` says on which pedal it ran. If it starts with "Not yet", the app lists the firmware last and warns before installing it. Run `python app/test_app.py`, then open a pull request that says which pedal you tested on and links to your source. The app offers it to everyone under **Look online**.
 
 Please never include a backup of the original firmware: it belongs to M-VAVE.
 

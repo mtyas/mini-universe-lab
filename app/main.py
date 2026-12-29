@@ -109,7 +109,7 @@ def app(shot=None):
     def refresh(select=None):
         tree.delete(*tree.get_children()); S["row"] = {}; a = tree.insert("", "end", text="Firmware", open=True); b = tree.insert("", "end", text="My backups", open=True); first = None
         for e in sh.list():
-            i = tree.insert(a, "end", text=f"{e['name']} {e['version']}" + ("" if e["folder"] else "  (online)")); S["row"][i] = e; first = first or i
+            i = tree.insert(a, "end", text=f"{e['name']} {e['version']}" + ("  (untried)" if shelf.untried(e) else "") + ("" if e["folder"] else "  (online)")); S["row"][i] = e; first = first or i
             if e["id"] == select: first = i
         for p in sh.saved(): S["row"][tree.insert(b, "end", text=p.stem.replace("mini-universe-", ""))] = p
         if not sh.saved(): tree.insert(b, "end", text="none yet")
@@ -149,7 +149,8 @@ def app(shot=None):
             except (P.Stop, OSError) as x: say(str(x), True); return
             if isinstance(e, dict) and P.sha(img) != e["sha256"]: say("This firmware file does not match its checksum: not used.", True); return
             what = f"the backup {e.name}" if isinstance(e, Path) else f"{e['name']} {e['version']}"
-            if not messagebox.askokcancel("Before you go on", f"This replaces the effects in the pedal with {what}.\n\n"
+            new = "\u2022 NOBODY HAS TRIED THIS ONE ON A PEDAL YET. It has only passed tests on a computer. If it fails in a way that also breaks USB, you may not be able to put anything else on the pedal without opening it.\n" if isinstance(e, dict) and shelf.untried(e) else ""
+            if not messagebox.askokcancel("Before you go on", f"This replaces the effects in the pedal with {what}.\n\n{new}"
                 "\u2022 Turn your amp off: the pedal may make noise.\n\u2022 Do not unplug the pedal or let the computer sleep until it says finished.\n\u2022 The whole pedal is backed up first.\n\n"
                 "This is unofficial and at your own risk. It may end your warranty.", icon="warning"): return
         label = S["state"] if S["state"] in ("original", "custom") else "pedal"
@@ -216,6 +217,6 @@ if __name__ == "__main__":
     if a[:1] == ["--helper"] and len(a) == 2: sys.exit(jobs.helper_main(a[1]))
     if a == ["--self-test"]:                                       # used by the build: everything the app needs is inside it
         import tkinter, serial.tools.list_ports
-        n = [jobs.load(e["folder"] / "firmware.bin")[0] for e in shelf.Shelf(HERE / "library", data_dir() / "none", BACKUPS).list()]; assert n == ["firmware"] * len(n) and n
+        n = [jobs.load(e["folder"] / "firmware.bin")[0] for e in shelf.Shelf(HERE / "library", data_dir() / "none", BACKUPS).list()]; assert n == ["firmware"] * len(n) and len(n) >= 6
         print("ok", len(n), "firmware,", "pedal:", links.state()); sys.exit(0)
     app()

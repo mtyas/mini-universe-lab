@@ -24,6 +24,15 @@ MPL-2.0 files can be used in any project, but changes to those files must be sha
 - `wl82loader.bin`, the flash loader, from [jl-uboot-tool](https://github.com/kagaimiq/jl-uboot-tool), whose research the flash tool also relies on
 - [pi32v2-llvm](https://github.com/jvitkauskas/pi32v2-llvm), the compiler, Apache-2.0 with LLVM exceptions
 - [CLAP](https://github.com/free-audio/clap), the plugin interface, MIT
+- [clap-wrapper](https://github.com/free-audio/clap-wrapper), which turns the CLAP plugin into a VST3 one, MIT
+- Steinberg's [VST3 SDK](https://github.com/steinbergmedia/vst3sdk) 3.8, MIT
+
+## Inside the plugin download
+
+- CLAP: the [CLAP interface](licenses/CLAP-MIT.txt)
+- VST3: also [clap-wrapper](licenses/clap-wrapper-MIT.txt) and the [VST3 SDK](licenses/VST3-SDK-MIT.txt), with [fmt](https://github.com/fmtlib/fmt) (MIT, notice not required in built programs) and PreSonus Plug-In Extensions (public domain)
+
+VST is a registered trademark of Steinberg Media Technologies GmbH.
 
 ## Inside the app downloads
 

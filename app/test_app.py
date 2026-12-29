@@ -65,8 +65,8 @@ def helper(**k):
 fw = str(R / "library/mini-universe-lab-1.0/firmware.bin"); c, e = helper(image=fw, sha256=P.sha(FW)); check("helper: installs and reports the backup", c == 0 and e["end"] and Path(e["text"]).exists())
 s.touched.clear(); c, e = helper(image=fw, sha256="0" * 64); check("helper: a swapped firmware file is refused", c == 1 and not e["end"] and not s.touched)
 # the library
-sh = shelf.Shelf(R / "library", T / "own", T / "b"); check("library lists the shipped firmware", [e["id"] for e in sh.list()] == ["mini-universe-lab-1.0"] and sh.list()[0]["sha256"] == P.sha(FW))
-for n in ("manual.md", "cheatsheet.png"): check(f"it has its {n}", (sh.list()[0]["folder"] / n).exists())
+sh = shelf.Shelf(R / "library", T / "own", T / "b"); SHIPPED = len(sh.list()); check("library lists the shipped firmware, the one proven on a pedal first", SHIPPED >= 6 and sh.list()[0]["id"] == "mini-universe-lab-1.0" and sh.list()[0]["sha256"] == P.sha(FW)); check("the others say that they are untried", all(shelf.untried(e) for e in sh.list()[1:]))
+for e in sh.list(): check(f"{e['id']} has its manual and cheat sheet", all((e["folder"] / n).exists() for n in ("manual.md", "cheatsheet.png")))
 for e in sh.list(): b = (e["folder"] / "firmware.bin").read_bytes(); jobs.firmware(b); check(f"library: {e['id']} matches its checksum", P.sha(b) == e["sha256"])
 new = {"id": "other-2.0", "name": "Other", "version": "2.0", "date": "2099-01-01", "sha256": P.sha(FW)}
 def web(entry, body=FW):
@@ -76,7 +76,7 @@ def web(entry, body=FW):
         if n.endswith("manual.md"): return b"# Other"
         raise OSError("404")
     return get
-check("online: new firmware found, odd entries ignored", sh.look_online(web(new)) == 1 and len(sh.list()) == 2 and sh.list()[0]["folder"] is None)
+check("online: new firmware found, odd entries ignored", sh.look_online(web(new)) == 1 and len(sh.list()) == SHIPPED + 1 and sh.list()[0]["folder"] is None)
 check("online: a wrong checksum is refused", stops(lambda: sh.download(new, web(new, FW[:-1] + b"x"))) and sh.list()[0]["folder"] is None)
 sh.download(new, web(new)); check("online: downloaded with its manual", (sh.list()[0]["folder"] / "manual.md").read_text() == "# Other")
 sh.remove("other-2.0"); check("removed again", not (T / "own/other-2.0").exists()); check("shipped firmware cannot be removed", stops(lambda: sh.remove("mini-universe-lab-1.0")))

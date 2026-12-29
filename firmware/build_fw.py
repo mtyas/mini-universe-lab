@@ -1,4 +1,4 @@
-"""Build the pedal firmware: python firmware/build_fw.py [thru|fx]   -> build/fw/mu_<mode>.bin and a size report.
+"""Build the pedal firmware: python firmware/build_fw.py [thru|fx|masquerade|night|furnace|terrarium|matter]   -> build/fw/mu_<mode>.bin and a size report.
 Only builds; firmware/pedal.py is the only thing that talks to the pedal."""
 import re, subprocess, sys
 from pathlib import Path
@@ -17,7 +17,7 @@ CPU = ["-target", "pi32v2", "-mcpu=ac791n"]; C = CPU + ["-ffreestanding", "-fno-
 INC = [f"-I{F / d}" for d in ("board", "bsp/chip", "bsp/boards/fm1", ".")]
 objs = []
 def obj(src, *opt, name=None):
-    o = O / f"{name or Path(src).stem}.o"; run(X("clang"), *opt, "-c", src, "-o", o); objs.append(o); return o
+    o = O / mode / f"{name or Path(src).stem}.o"; o.parent.mkdir(exist_ok=True); run(X("clang"), *opt, "-c", src, "-o", o); objs.append(o); return o
 for s in ("crt0.S", "fm1_vec.S", "fm1_isr.S"): obj(F / "bsp/chip" / s, *CPU)
 obj(F / "vendor/iis.bc", *CPU, "-Os", "-x", "ir")
 DSP = {0: ("mu_core", "fx_reverb", "fx_nebula", "fx_other", "mu_engine"), 1: ("mu_core", "ear", "synth", "fx_masks", "mu_engine"), 2: ("mu_core", "ear", "synth", "fx_night", "mu_engine"), 3: ("mu_core", "fx_furnace", "mu_engine"), 4: ("mu_core", "fx_terra", "mu_engine"), 5: ("mu_core", "ear", "fx_matter", "mu_engine")}[SETS.get(mode, 0)]
@@ -30,7 +30,7 @@ def need(ok, m):
     if not ok: sys.exit("refused: " + m)
 app = b""
 for sec, at in ((".text", "_start"), (".ram_text", "_rt_load"), (".data", "_data_load")):
-    p = O / f"sec{sec}.bin"; p.unlink(missing_ok=True); run(X("objcopy"), "-O", "binary", "-j", sec, elf, p); b = p.read_bytes() if p.exists() else b""
+    p = O / mode / f"sec{sec}.bin"; p.unlink(missing_ok=True); run(X("objcopy"), "-O", "binary", "-j", sec, elf, p); b = p.read_bytes() if p.exists() else b""
     if b: gap = sym[at] - 0x02000120 - len(app); need(gap >= 0, f"{sec} overlaps"); app += b"\xff" * gap + b
 app += b"\xff" * (-len(app) % 4)
 raw = O / f"mu_{mode}.raw"; raw.write_bytes(app)

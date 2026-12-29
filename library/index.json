@@ -9,6 +9,51 @@
       "summary": "Plate, Hall, Room, Spring, Nebula, Wow & Flutter, Drive, Delay and Modulation",
       "tested": "Runs on one Mini Universe pedal",
       "sha256": "6f639c7f49db5c6222c3e90757471aa800d9b7304271966666b6176076b2b42e"
+    },
+    {
+      "id": "masquerade-1.0",
+      "name": "Masquerade",
+      "version": "1.0",
+      "date": "2026-12-29",
+      "summary": "Your guitar plays organs, strings, keys, bells and synths, chords included",
+      "tested": "Not yet tried on a pedal; passes our tests in simulation",
+      "sha256": "b404a9a674adfb3963ee4e443d6324a6e6317c70d2bfe3e132fa76ce21152c1c"
+    },
+    {
+      "id": "night-shift-1.0",
+      "name": "Night Shift",
+      "version": "1.0",
+      "date": "2026-12-29",
+      "summary": "A band that follows your tempo and chords: drums, bass and keys in nine styles",
+      "tested": "Not yet tried on a pedal; passes our tests in simulation",
+      "sha256": "7fddb033b258d65b8fc8651f852814b35a7be3b6ec107258c81ce9b35063c40e"
+    },
+    {
+      "id": "furnace-1.0",
+      "name": "Furnace",
+      "version": "1.0",
+      "date": "2026-12-29",
+      "summary": "Nine kinds of saturation, from velvet tube to wreckage, with an adjustable noise gate",
+      "tested": "Not yet tried on a pedal; passes our tests in simulation",
+      "sha256": "4b0dcd9e50b275975ad79ee8cda4965e3d47bdb82d2afeee5b41f7c9b4c06c8a"
+    },
+    {
+      "id": "terrarium-1.0",
+      "name": "Terrarium",
+      "version": "1.0",
+      "date": "2026-12-29",
+      "summary": "A living looper: your phrases repeat, mutate and die",
+      "tested": "Not yet tried on a pedal; passes our tests in simulation",
+      "sha256": "0a20562e828cf7115a228f79517c353ed920908963ee88f43e9597b3ff104499"
+    },
+    {
+      "id": "matter-1.0",
+      "name": "Matter",
+      "version": "1.0",
+      "date": "2026-12-29",
+      "summary": "Your guitar makes real things ring: strings, metal, glass, pipes, skins, ice and wind",
+      "tested": "Not yet tried on a pedal; passes our tests in simulation",
+      "sha256": "cf7e687de18d2ae80c2d578791ed8cf10d51e14e021d41036b0a49b4673f4e28"
     }
   ]
 }
