@@ -44,6 +44,7 @@ static int zone(double v, int n) { int z = (int)((float)v * (float)n); return z 
 /* ---------- windowed-sinc sample-rate converter ---------- */
 #define TAPS 96
 #define PHASES 256
+#define RS_MAX 64                   /* most samples one sample can turn into */
 typedef struct { double step, pos; int w; float h[TAPS * 2]; float t[PHASES + 1][TAPS]; } Rs;
 static double bessel(double x) { double s = 1, t = 1; for (int k = 1; k < 40; k++) { t *= x / (2 * k); s += t * t; } return s; }
 static void rs_init(Rs *r, double from, double to) {
@@ -131,7 +132,7 @@ static void engine_reset(Mu *m) {
     memset(m->fifo, 0, sizeof m->fifo); m->fr = 0; m->fw = 4;
 }
 static bool pl_activate(const clap_plugin_t *p, double sr, uint32_t a, uint32_t b) {
-    SELF; (void)a; (void)b; m->rate = sr; m->resample = fabs(sr - FS) > 0.5;
+    SELF; (void)a; (void)b; if (!(sr > FS / 60 && sr < FS * 60)) return false; m->rate = sr; m->resample = fabs(sr - FS) > 0.5;
     if (m->resample && !m->in) { m->in = (Rs *)malloc(sizeof(Rs)); m->out = (Rs *)malloc(sizeof(Rs)); if (!m->in || !m->out) return false; }
     engine_reset(m); return true;
 }
@@ -156,7 +157,7 @@ static clap_process_status pl_process(const clap_plugin_t *p, const clap_process
             }
             if (!m->resample) mu_process(a, b, (int)c);
             else for (uint32_t k = 0; k < c; k++) {
-                float x[16], y[16], z[16]; int nx = rs_push(m->in, a[k], x);
+                float x[RS_MAX], y[RS_MAX], z[RS_MAX]; int nx = rs_push(m->in, a[k], x);
                 mu_process(x, y, nx);
                 for (int j = 0; j < nx; j++) { int nz = rs_push(m->out, y[j], z); for (int l = 0; l < nz; l++) { m->fifo[m->fw] = z[l]; m->fw = (m->fw + 1) & 255; } }
                 if (m->fr != m->fw) { b[k] = m->fifo[m->fr]; m->fr = (m->fr + 1) & 255; } else b[k] = 0;
@@ -279,7 +280,7 @@ static const clap_plugin_descriptor_t *f_desc(const clap_plugin_factory_t *f, ui
 static const clap_plugin_t *f_create(const clap_plugin_factory_t *f, const clap_host_t *h, const char *id) {
     (void)f; if (!clap_version_is_compatible(h->clap_version) || strcmp(id, DESC.id)) return NULL;
     Mu *m = (Mu *)calloc(1, sizeof *m); if (!m) return NULL;
-    m->host = h; for (int i = P_KNOB; i < P_COUNT; i++) m->v[i] = 0.5;
+    m->host = h; for (int i = P_KNOB; i < P_HOLD; i++) m->v[i] = 0.5;
     m->plugin = (clap_plugin_t){ &DESC, m, pl_init, pl_destroy, pl_activate, pl_deactivate, pl_start, pl_stop, pl_reset, pl_process, pl_ext, pl_main };
     return &m->plugin;
 }

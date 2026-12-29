@@ -67,6 +67,7 @@ int main(int ac, char **av) {
         double last[PARAMS] = {};
         IPtr<PlugProvider> pp = owned(new PlugProvider(fac, ci, true)); pp->initialize(); IPtr<IComponent> c = pp->getComponentPtr(); IPtr<IEditController> ec = pp->getControllerPtr(); check(c && ec, "created"); if (!c || !ec) return 1;
         check(ec->getParameterCount() >= PARAMS, "all knobs are there");
+        bool d = true; for (int i = 0; i < PARAMS; i++) d &= fabs(ec->getParamNormalized(i) - (i >= 2 && i < 7 ? 0.5 : 0)) < 1e-9; check(d, "a new one starts with the first firmware, knobs at noon, nothing held");
         for (int fw = 0; fw < firmwares; fw++) { double worst = 0; for (int e = 0; e < 9; e += 4) {
             double v[PARAMS] = { (double)e, 0, .4, .6, .5, .7, .3, 0, (double)fw };
             IPtr<PlugProvider> q = owned(new PlugProvider(fac, ci, true)); q->initialize(); auto qc = q->getComponentPtr(); auto qe = q->getControllerPtr();

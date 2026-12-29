@@ -53,6 +53,7 @@ int main(int c, char **v) {
         CHECK(res < -80 && fabs(off) <= 0.51 && fabs(gain) < 0.05, "%.0f Hz: dry path residue %.0f dB, gain %+.3f dB, latency %d (true delay %+.2f samples off)", rates[r], res, gain, lat, off);
         a->stop_processing(a); a->deactivate(a);
     }
+    { const clap_plugin_t *c = f->create_plugin(f, &host, f->get_plugin_descriptor(f, 0)->id); int ok = c && c->init(c); double q; for (int i = 0; ok && i < 9; i++) { pa->get_value(c, (clap_id)i, &q); clap_param_info_t pi; pa->get_info(c, (uint32_t)i, &pi); if (q != (i >= 2 && i < 7 ? 0.5 : 0) || q != pi.default_value) ok = 0; } CHECK(ok, "a new one starts with the first firmware, knobs at noon, nothing held"); c->destroy(c); }
     srand(1); for (int i = 0; i < N; i++) x[i] = i < N / 2 ? 0.4f * ((float)rand() / RAND_MAX - 0.5f) : 0;
     a->activate(a, 48000, 1, 4096); b->activate(b, 48000, 1, 4096);
     for (int m = 0; m < 9; m++) {

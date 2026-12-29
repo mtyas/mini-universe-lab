@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Build the VST3 version of the plugin: python tools/build_vst3.py   -> build/MiniUniverse.vst3
+"""Build the VST3 version of the plugin: python tools/build_vst3.py   -> build/MiniUniverse.vst3 (a folder)
 The CLAP plugin itself, inside clap-wrapper and Steinberg's VST3 SDK (both MIT, fetched by tools/setup.py). Needs no Visual Studio."""
 import os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(R / "tools")); from build import PLUGIN_SRC
 O = R / "build/vst3"; O.mkdir(parents=True, exist_ok=True); S = R / "third_party/vst3sdk"; W = R / "third_party/clap-wrapper"; P = S / "public.sdk/source"
+VST = R / "build/MiniUniverse.vst3/Contents/x86_64-win/MiniUniverse.vst3" # a folder with this shape is what hosts expect
 if not (S / "public.sdk/source/main/pluginfactory.cpp").exists() or not W.exists(): sys.exit("run this first: python tools/setup.py")
 SDK = [p for d in (S / "base/source", S / "base/thread/source", P / "common", S / "pluginterfaces/base") for p in sorted(d.glob("*.cpp"))]
 SDK += [P / f"main/{n}.cpp" for n in ("dllmain", "pluginfactory", "moduleinit")]
@@ -24,6 +25,6 @@ if __name__ == "__main__":
     bad = [(o.name, e) for o, e in Q if e]
     for n, e in bad: print("FAIL", n, "\n" + e[:1800])
     if bad: sys.exit(1)
-    out = R / "build/MiniUniverse.vst3"; rsp = O / "objects.rsp"; rsp.write_text("\n".join(f'"{o.as_posix()}"' for o, _ in Q))
+    out = VST; out.parent.mkdir(parents=True, exist_ok=True); rsp = O / "objects.rsp"; rsp.write_text("\n".join(f'"{o.as_posix()}"' for o, _ in Q))
     r = subprocess.run([str(x) for x in Z + ["c++", "-target", "x86_64-windows-gnu", "-shared", "-s", "-o", out, f"@{rsp}", "-lole32", "-loleaut32", "-lshell32", "-lgdi32", "-luser32", "-luuid"]], capture_output=True, text=True)
     print(r.stderr[:5000]); sys.exit(r.returncode or print("built", out.relative_to(R), out.stat().st_size))
