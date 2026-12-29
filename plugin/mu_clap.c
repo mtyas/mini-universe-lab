@@ -25,15 +25,19 @@ static const char *const T_PAT[5] = { "Even", "Dotted", "Gallop", "Golden", "Swe
 static const char *const K_DLY[7] = { "Tone", "Age", "Grit", "Movement", "Pattern", "Tone", "Smear" };
 static const char *const K_MOD[8] = { "Feedback", "Shimmer", "Feedback", "Feedback", "Drift", "Shape", "Horn Drive", "Tone" };
 /* the other firmwares: names of the effects, their knobs and the choices on the last knob */
-#define FIRMWARES 4
-static const char *const FWN[FIRMWARES] = { "Mini Universe Lab", "Masquerade", "Night Shift", "Furnace" };
-static const char *const FX2[3][9] = { { "Organ", "Tape Keys", "String Machine", "Electric Keys", "Bells & Bars", "Lead Synth", "Bass Synth", "Arpeggiator", "Cosmos" }, { "Rock", "Funk", "Jazz", "Hip-hop", "House", "Electro", "Latin", "Dub", "Dream" }, { "Velvet Tube", "Tape", "Iron", "Edge", "Stack", "Starved Fuzz", "Octave", "Origami", "Wreck" } };
-static const char *const KN2[3][9][5] = { {
+#define FIRMWARES 6
+static const char *const FWN[FIRMWARES] = { "Mini Universe Lab", "Masquerade", "Night Shift", "Furnace", "Terrarium", "Matter" };
+static const char *const FX2[5][9] = { { "Organ", "Tape Keys", "String Machine", "Electric Keys", "Bells & Bars", "Lead Synth", "Bass Synth", "Arpeggiator", "Cosmos" }, { "Rock", "Funk", "Jazz", "Hip-hop", "House", "Electro", "Latin", "Dub", "Dream" }, { "Velvet Tube", "Tape", "Iron", "Edge", "Stack", "Starved Fuzz", "Octave", "Origami", "Wreck" }, { "Garden", "Canon", "Flock", "Tides", "Hive", "Fossil", "Roots", "Weather", "Seance" }, { "Sitar", "Open Piano", "Bowed Metal", "Glass", "Gong", "Water Pipes", "Skin", "Ice", "Wind Harp" } };
+static const char *const KN2[5][9][5] = { {
     { "Drive", "Mix", "Rotor", "Tone", "Organ" }, { "Swell", "Mix", "Wobble", "Tone", "Tape" }, { "Swell", "Mix", "Motion", "Filter", "Sound" }, { "Ring", "Mix", "Tremolo", "Tone", "Keys" }, { "Ring", "Mix", "Tremolo", "Tone", "Bell" },
     { "Glide", "Mix", "Vibrato", "Filter", "Sound" }, { "Length", "Mix", "Growl", "Filter", "Sound" }, { "Length", "Mix", "Speed", "Filter", "Pattern" }, { "Sustain", "Mix", "Sparks", "Colour", "Scene" } }, {
     { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" },
     { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" }, { "Energy", "Mix", "Tempo", "Band", "Groove" } }, {
-    { "Drive", "Gate", "Level", "Tone", "Bias" }, { "Drive", "Gate", "Level", "Tone", "Tape age" }, { "Drive", "Gate", "Level", "Tone", "Core size" }, { "Drive", "Gate", "Level", "Tone", "Diode" }, { "Drive", "Gate", "Level", "Tone", "Cabinet" }, { "Drive", "Gate", "Level", "Tone", "Battery" }, { "Drive", "Gate", "Level", "Tone", "Below / above" }, { "Drive", "Gate", "Level", "Tone", "Movement" }, { "Drive", "Gate", "Level", "Tone", "Damage" } } };
+    { "Drive", "Gate", "Level", "Tone", "Bias" }, { "Drive", "Gate", "Level", "Tone", "Tape age" }, { "Drive", "Gate", "Level", "Tone", "Core size" }, { "Drive", "Gate", "Level", "Tone", "Diode" }, { "Drive", "Gate", "Level", "Tone", "Cabinet" }, { "Drive", "Gate", "Level", "Tone", "Battery" }, { "Drive", "Gate", "Level", "Tone", "Below / above" }, { "Drive", "Gate", "Level", "Tone", "Movement" }, { "Drive", "Gate", "Level", "Tone", "Damage" } }, {
+    { "Life", "Mix", "Mutation", "Colour", "Intervals" }, { "Life", "Mix", "Mutation", "Colour", "Intervals" }, { "Life", "Mix", "Mutation", "Colour", "Intervals" }, { "Life", "Mix", "Mutation", "Colour", "Intervals" }, { "Life", "Mix", "Stutter", "Colour", "Intervals" }, { "Life", "Mix", "Decay", "Colour", "Intervals" }, { "Life", "Mix", "Wandering", "Colour", "Intervals" }, { "Life", "Mix", "Storm", "Colour", "Intervals" }, { "Life", "Mix", "Mutation", "Colour", "Intervals" } }, {
+    { "Ring", "Mix", "Buzz", "Colour", "Instrument" }, { "Ring", "Mix", "Force", "Colour", "Piano" }, { "Ring", "Mix", "Bow", "Colour", "Metal" }, { "Ring", "Mix", "Rub", "Colour", "Glass" }, { "Ring", "Mix", "Force", "Colour", "Gong" }, { "Ring", "Mix", "Breath", "Colour", "Pipes" }, { "Ring", "Mix", "Tension", "Colour", "Drum" }, { "Ring", "Mix", "Stretch", "Colour", "Ice" }, { "Ring", "Mix", "Wind", "Colour", "Harp" } } };
+static const char *const Z4[4] = { "Same notes", "Octaves", "Fifths", "Wild" };
+static const char *const Z5[9][4] = { { "Sitar", "Tanpura", "Sarangi", "Twelve-string" }, { "Grand", "Honky-tonk", "Dulcimer", "Cathedral" }, { "Vibraphone", "Singing saw", "Cymbal", "Waterphone" }, { "Armonica", "Wine glasses", "Bottles", "Crystal" }, { "Tam-tam", "Singing bowl", "Thunder sheet", "Church bells" }, { "Pan pipes", "Drain", "Bamboo", "Flooded" }, { "Tabla", "Talking drum", "Frame drum", "Water drum" }, { "Lake", "Cables", "Slinky", "Glacier" }, { "Breeze", "Storm", "Wires", "Cavern" } };
 static const char *const ZN2[2][9][8] = { {
     { "Jazz", "Full", "Soul", "Combo", "Pipe flutes", "Cathedral", "Harmonium", "Percussive" }, { "Strings", "Flute", "Choir", "Cellos", "Brass", "Oboe", "High choir", "Strings & flute" }, { "String machine", "Warm pad", "Pulse pad", "Slow sweep", "Brass pad", "Glass", "Voices", "Dark" },
     { "Tine piano", "Reed piano", "FM piano", "Clav", "Harpsichord", "Felt", "Toy piano", "Sub keys" }, { "Vibraphone", "Marimba", "Kalimba", "Music box", "Tubular bells", "Gamelan", "Glass", "Steel drum" }, { "Saw lead", "Super saw", "Square", "Acid", "Theremin", "Talker", "FM lead", "Trumpet" },
@@ -211,6 +215,10 @@ static bool pa_text(const clap_plugin_t *p, clap_id id, double v, char *s, uint3
     else if (fw_of(m) == 3 && k == 1 && v < 0.03) snprintf(s, n, "Off");
     else if (fw_of(m) == 3 && k == 2) { if (v < 0.001) snprintf(s, n, "Silent"); else snprintf(s, n, "%+.1f dB", 40 * log10(2 * v)); }
     else if (fw_of(m) == 3 && k == 4 && fx == 6) snprintf(s, n, "%s", v < 0.40 ? "Octave below" : v > 0.52 ? "Octave above" : "Fuzz");
+    else if (fw_of(m) == 4 && k == 4) snprintf(s, n, "%s", Z4[zone(v, 4)]);
+    else if (fw_of(m) == 5 && k == 4) snprintf(s, n, "%s", Z5[fx][zone(v, 4)]);
+    else if (fw_of(m) == 4 && k == 0 && v > 0.955) snprintf(s, n, "For ever");
+    else if (fw_of(m) == 4 && k == 2 && v <= 0.02) snprintf(s, n, "Exact loop");
     else if (fw_of(m)) snprintf(s, n, "%.0f %%", v * 100);
     else if (fx == 4 && k == 4) snprintf(s, n, "%s", T_NEB[zone(v, 8)]);
     else if (fx == 4 && k == 0 && v >= 0.955) snprintf(s, n, "Endless");
@@ -274,7 +282,7 @@ static const void *pl_ext(const clap_plugin_t *p, const char *id) {
     return NULL;
 }
 static const char *const FEAT[] = { CLAP_PLUGIN_FEATURE_AUDIO_EFFECT, CLAP_PLUGIN_FEATURE_MULTI_EFFECTS, CLAP_PLUGIN_FEATURE_STEREO, NULL };
-static const clap_plugin_descriptor_t DESC = { CLAP_VERSION_INIT, "io.github.mtyas.mini-universe", "Mini Universe", "mtyas", "https://github.com/mtyas/mini-universe-lab", "", "", "1.2.0", "The Mini Universe pedal firmwares in a DAW: same sound code, choose the firmware", FEAT };
+static const clap_plugin_descriptor_t DESC = { CLAP_VERSION_INIT, "io.github.mtyas.mini-universe", "Mini Universe", "mtyas", "https://github.com/mtyas/mini-universe-lab", "", "", "1.3.0", "The Mini Universe pedal firmwares in a DAW: same sound code, choose the firmware", FEAT };
 static uint32_t f_count(const clap_plugin_factory_t *f) { (void)f; return 1; }
 static const clap_plugin_descriptor_t *f_desc(const clap_plugin_factory_t *f, uint32_t i) { (void)f; return i ? NULL : &DESC; }
 static const clap_plugin_t *f_create(const clap_plugin_factory_t *f, const clap_host_t *h, const char *id) {

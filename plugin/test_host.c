@@ -84,7 +84,7 @@ int main(int c, char **v) {
     CHECK(d3 < 1e-6, "copies do not disturb each other (diff %.1e)", d3); CHECK(d2 < 1e-6, "same sound at any buffer size (diff %.1e)", d2); (void)df;
     set(4, 0.123, 0); set(1, 1, 0); run(a, x, y, 64, 64); clap_ostream_t os = { NULL, wr }; clap_istream_t is = { NULL, rd }; double q1, q2; bool s1 = st->save(a, &os), s2 = st->load(b, &is);
     pa->get_value(a, 4, &q1); pa->get_value(b, 4, &q2); CHECK(s1 && s2 && q1 == q2 && q1 == 0.123, "settings save and reload");
-    for (int f = 0; f < 4; f++) { /* the other firmwares: different sound, names that follow, settings that come back */
+    for (int f = 0; f < 6; f++) { /* the other firmwares: different sound, names that follow, settings that come back */
         static float in[64000], o1[64000]; clap_param_info_t pi; char t[64]; double pk = 0, q3 = 0; cb = 0;
         set(8, f, 0); set(0, 0, 0); for (int i = 0; i < 64000; i++) in[i] = 0.2f * (float)(sin(i * 0.0288) + 0.5 * sin(i * 0.0576)) * (float)exp(-(i % 24000) / 9000.0); run(a, in, o1, 64000, 64); a->on_main_thread(a);
         for (int i = 0; i < 64000; i++) { if (!(o1[i] == o1[i])) pk = 99; if (fabs(o1[i]) > pk) pk = fabs(o1[i]); }

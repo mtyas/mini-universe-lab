@@ -116,7 +116,20 @@ static int word(const char **p, const char *w)
 static void i2s_amp_set(int on);
 static void leave_to_uboot(void) { i2s_amp_set(0); usb_detach(); for (int i = 0; i < 6; i++) { fm1_wdt_feed(); fm1_delay_ms(100); } fm1_enter_uboot(); }
 
-static const char *const FX[9] = { "plate", "hall", "room", "spring", "nebula", "wow", "drive", "delay", "modulation" };
+static const char *const FX[9] =
+#if !defined MU_SET || MU_SET == 0
+    { "plate", "hall", "room", "spring", "nebula", "wow", "drive", "delay", "modulation" };
+#elif MU_SET == 1
+    { "organ", "tape keys", "strings", "electric keys", "bells", "lead", "bass", "arpeggio", "cosmos" };
+#elif MU_SET == 2
+    { "rock", "funk", "jazz", "hip-hop", "house", "electro", "latin", "dub", "dream" };
+#elif MU_SET == 3
+    { "velvet", "tape", "iron", "edge", "stack", "fuzz", "octave", "origami", "wreck" };
+#elif MU_SET == 4
+    { "garden", "canon", "flock", "tides", "hive", "fossil", "roots", "weather", "seance" };
+#else
+    { "sitar", "grand", "bowed", "glass", "gong", "pipes", "skin", "ice", "wind" };
+#endif
 static MuSwitch sw = { .on = 1, .fx = -1 };
 static struct { uint8_t active, fx, k[5]; } remote; /* console "test": knobs and selector from the USB side, for measuring */
 static int cur_fx(void) { return remote.active ? remote.fx : mu_ctl.rot_pos > 8u ? 0 : mu_ctl.rot_pos; }

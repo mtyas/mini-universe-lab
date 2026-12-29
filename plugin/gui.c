@@ -7,16 +7,19 @@
 #include <windowsx.h>
 #define GW 880
 #define GH 540
+#define TX 232                      /* the tabs: first, width, step */
+#define TW 100
+#define TS 107
 #define SY 54                       /* the picture: from here ... */
 #define SB 330                      /* ... to here */
 typedef struct { float x, y, vx, vy, life, hue; } Spark;
 typedef struct {
     Mu *m; HWND w; HDC dc; HBITMAP bm; HFONT f[4]; uint32_t *px; int W, H; float s, t; int drag, hot, moved; double dv, dstart; int dy0, dx0; bool shown;
     float band[48], level, slow, beat, bass, bassavg, wave[512]; int fw; float mix;     /* mix: 0 .. 1 while a new firmware's picture comes in */
-    struct { float x, y, z; } star[260]; Spark sp[160]; float fire[48][124]; uint32_t rnd; int sel; float selx, frame_ms;
+    struct { float x, y, z; } star[260]; Spark sp[160]; float fire[48][124], grow[18], mn, mm; uint32_t rnd; int sel; float selx, frame_ms;
 } Gui;
-static const uint32_t ACC[FIRMWARES] = { 0x6FB7FF, 0xE6A6FF, 0x35E8D8, 0xFF8A3C }, ACC2[FIRMWARES] = { 0xB58CFF, 0xFFC46B, 0xFF4FA3, 0xFFD257 }, SKY1[FIRMWARES] = { 0x060A1C, 0x150823, 0x070B20, 0x0B0606 }, SKY2[FIRMWARES] = { 0x141E48, 0x3A1440, 0x2A1450, 0x2A0C08 };
-static const char *const MOTTO[FIRMWARES] = { "Reverbs, tape, drive, delay and movement", "Your guitar, wearing other instruments", "A band that follows you", "Nine ways to overheat a signal" };
+static const uint32_t ACC[FIRMWARES] = { 0x6FB7FF, 0xE6A6FF, 0x35E8D8, 0xFF8A3C, 0x7BE88C, 0xBFD4F2 }, ACC2[FIRMWARES] = { 0xB58CFF, 0xFFC46B, 0xFF4FA3, 0xFFD257, 0xFFE27A, 0xFFA05C }, SKY1[FIRMWARES] = { 0x060A1C, 0x150823, 0x070B20, 0x0B0606, 0x03100B, 0x080A10 }, SKY2[FIRMWARES] = { 0x141E48, 0x3A1440, 0x2A1450, 0x2A0C08, 0x0E3626, 0x232A38 };
+static const char *const MOTTO[FIRMWARES] = { "Reverbs, tape, drive, delay and movement", "Your guitar, wearing other instruments", "A band that follows you", "Nine ways to overheat a signal", "Phrases that live, mutate and die", "The guitar makes real things ring" };
 static float rf_(Gui *g) { g->rnd = g->rnd * 1664525u + 1013904223u; return (float)(g->rnd >> 8) * 5.9604645e-8f; }
 static float cl(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
 /* ---------- drawing ---------- */
@@ -64,7 +67,7 @@ static void hear(Gui *g) {
     float bs = (g->band[2] + g->band[4] + g->band[7]) / 3; if (bs > g->bassavg * 1.35f + 0.05f) g->beat = 1; g->bassavg += 0.08f * (bs - g->bassavg); g->beat *= 0.88f; g->bass = bs;
 }
 static Spark *spark(Gui *g) { int b = 0; for (int i = 0; i < 160; i++) { if (g->sp[i].life <= 0) return &g->sp[i]; if (g->sp[i].life < g->sp[b].life) b = i; } return &g->sp[b]; }
-/* ---------- the four pictures ---------- */
+/* ---------- the six pictures ---------- */
 static void sky(Gui *g, uint32_t a, uint32_t b) { int y0 = (int)(SY * g->s), y1 = (int)(SB * g->s); for (int y = y0; y < y1 && y < g->H; y++) { uint32_t c = mixc(a, b, powf((float)(y - y0) / (float)(y1 - y0), 1.4f)); uint32_t *p = g->px + y * g->W; for (int x = 0; x < g->W; x++) p[x] = c; } }
 static void scene_lab(Gui *g) {
     float cx = GW / 2, cy = 176, sp = 0.003f + 0.018f * g->level;
@@ -108,19 +111,39 @@ static void scene_fire(Gui *g) {
     if (rf_(g) < 0.15f + 0.8f * g->level) { Spark *s = spark(g); *s = (Spark){ GW * rf_(g), SB - 40, (rf_(g) - 0.5f) * 2, -1.5f - 3.5f * rf_(g) * (0.4f + g->level), 1, rf_(g) }; }
     for (int i = 0; i < 160; i++) if (g->sp[i].life > 0) { Spark *s = &g->sp[i]; float ox = s->x, oy = s->y; s->x += s->vx + 0.8f * sinf(g->t * 4 + (float)i); s->y += s->vy; s->life -= 0.014f; if (s->y > SY + 4) line(g, ox, oy, s->x, s->y, 1.8f, 0xFFC060, s->life, 1); }
 }
+static void scene_terra(Gui *g) { /* a jar in the dark: every plant is a band of the sound, grows when it hears something and sinks back slowly */
+    glow(g, 440, 330, 420, 0x1E7A4C, 0.30f + 0.25f * g->level); for (int i = 0; i < 40; i++) { float a = g->t * (0.10f + 0.005f * (float)i) + (float)i * 2.4f, x = GW * (0.5f + 0.5f * sinf(a * 0.7f + (float)i)), y = 130 + 62 * sinf(a * 1.3f + (float)i * 1.7f), b = 0.5f + 0.5f * sinf(g->t * 3 + (float)i * 2.1f); glow(g, x, y, 9, ACC2[4], b * (0.15f + 0.7f * g->level)); }
+    for (int i = 0; i < 18; i++) {
+        float e = fmaxf(g->band[(i * 5 + 3) % 48], 0.8f * g->band[(i * 5 + 4) % 48]), *h = &g->grow[i]; *h += (e > *h ? 0.10f : 0.012f) * (e - *h);
+        float x = 28 + 48.5f * (float)i, y = 262, len = 5 + 12.5f * *h, a = 0.10f * sinf((float)i * 2.7f); uint32_t c = mixc(0x1F9A5A, ACC[4], *h); float ox = x, oy = y;
+        for (int k = 0; k < 13; k++) { a += 0.030f * sinf(g->t * (0.8f + 0.05f * (float)i) + (float)k * 0.35f + (float)i) + 0.012f * sinf((float)i * 1.3f); ox = x; oy = y; x += len * sinf(a); y -= len * cosf(a); line(g, ox, oy, x, y, 4.2f - 0.26f * (float)k, c, 0.95f, 0);
+            if (k > 1 && k < 12) { float s = k & 1 ? 1.0f : -1.0f, l = (15 - (float)k) * (0.35f + 1.1f * *h), b = a + s * (1.05f + 0.15f * sinf(g->t * 1.7f + (float)(k + i))); float lx = x + l * sinf(b), ly = y - l * cosf(b); line(g, x, y, lx, ly, 3.2f, mixc(c, 0x0B3A24, 0.25f), 0.9f, 0); disc(g, lx, ly, 1.5f + 2.3f * *h, c, 0.9f); } }
+        uint32_t f = mixc(ACC2[4], 0xFF7FB0, (float)(i * 7 % 10) / 9); glow(g, x, y, 12 + 26 * *h, f, 0.25f + 0.6f * *h); disc(g, x, y, 2 + 4 * *h, mixc(f, 0xFFFFFF, 0.4f), 1);
+    }
+    rect(g, 0, 262, GW, SB, 0x0A140D, 1); for (int i = 0; i < 110; i++) { float y = 268 + 9 * cl(g->wave[(i * 4) & 511] / (g->slow * 3), -1, 1); line(g, (float)i * 8, y, (float)i * 8 + 8, 268 + 9 * cl(g->wave[(i * 4 + 4) & 511] / (g->slow * 3), -1, 1), 1.6f, 0x8A6A3C, 0.8f, 0); }
+}
+static void scene_matter(Gui *g) { /* sand on a shaking plate gathers where the plate stands still; which pattern depends on what is ringing */
+    enum { CW = 222, CH = 71 }; static float cell[CH][CW]; float s = 0, n = 0; for (int b = 0; b < 48; b++) { float e = g->band[b] * g->band[b]; s += e * (float)b; n += e; } if (n > 0.02f) { float c = s / n; g->mn += 0.035f * (1.5f + 0.17f * c - g->mn); g->mm += 0.035f * (3.5f + 0.24f * c + 2 * g->bass - g->mm); }
+    float cx[2][CW], cy[2][CH], a = g->mn + 1, b = g->mm + 1, w = 0.34f - 0.22f * g->level; for (int i = 0; i < CW; i++) { float x = ((float)i / (CW - 1) - 0.5f) * 3.2f * 3.14159f; cx[0][i] = cosf(a * x); cx[1][i] = cosf(b * x); } for (int j = 0; j < CH; j++) { float y = ((float)j / (CH - 1) - 0.5f) * 3.14159f; cy[0][j] = cosf(a * y); cy[1][j] = cosf(b * y); }
+    for (int j = 0; j < CH; j++) for (int i = 0; i < CW; i++) { float v = fabsf(cx[0][i] * cy[1][j] - cx[1][i] * cy[0][j]), q = cl(1 - v / w, 0, 1); cell[j][i] += 0.25f * (q * q * (0.45f + 0.55f * rf_(g)) - cell[j][i]); }
+    int y0 = (int)(SY * g->s), y1 = (int)(SB * g->s); glow(g, 440, 180, 420, ACC2[5], 0.10f + 0.30f * g->level);
+    for (int y = y0; y < y1; y++) { float v = (float)(y - y0) / (float)(y1 - y0) * (CH - 1.01f); int j = (int)v; float fy = v - (float)j; uint32_t *p = g->px + y * g->W; for (int x = 0; x < g->W; x++) { float u = (float)x / (float)g->W * (CW - 1.01f); int i = (int)u; float fx = u - (float)i, q = (cell[j][i] * (1 - fx) + cell[j][i + 1] * fx) * (1 - fy) + (cell[j + 1][i] * (1 - fx) + cell[j + 1][i + 1] * fx) * fy; add(p + x, mixc(ACC[5], ACC2[5], g->level * (0.3f + 0.7f * fabsf(2 * (float)x / (float)g->W - 1))), (int)(q * (70 + 180 * g->level))); } }
+    if (g->beat > 0.8f) for (int i = 0; i < 5; i++) { Spark *k = spark(g); *k = (Spark){ GW * rf_(g), 90 + 150 * rf_(g), (rf_(g) - 0.5f) * 5, -2.5f * rf_(g) - 0.6f, 1, rf_(g) }; } /* grains thrown up by a hard stroke */
+    for (int i = 0; i < 160; i++) if (g->sp[i].life > 0) { Spark *k = &g->sp[i]; k->x += k->vx; k->y += k->vy; k->vy += 0.10f; k->life -= 0.02f; if (k->y > SY + 4 && k->y < SB) disc(g, k->x, k->y, 1.6f, 0xFFF2DC, k->life); }
+}
 /* ---------- the whole window ---------- */
 static float knob_x(int k) { return 116 + 162 * (float)k; }
 static double shown_v(Gui *g, int id) { return g->drag == id ? g->dv : g->m->v[id]; }
 static float node_x(int i) { return 60 + 95 * (float)i; }
 static float node_y(int i) { float u = (float)(i - 4) / 4; return 282 + 9 * u * u; }
 static const char *fx_name(const Mu *m, int e) { return fw_of(m) ? FX2[fw_of(m) - 1][e] : FXN[e]; }
-static bool can_hold(const Mu *m) { int f = fw_of(m), e = (int)m->v[P_EFFECT]; return f == 0 ? e <= 4 || e == 8 : f == 1 && e == 8; }
+static bool can_hold(const Mu *m) { int f = fw_of(m), e = (int)m->v[P_EFFECT]; return f == 0 ? e <= 4 || e == 8 : f == 1 ? e == 8 : f >= 4; }
 static void paint(Gui *g) {
     LARGE_INTEGER a, b, fr; QueryPerformanceCounter(&a); Mu *m = g->m; int fw = fw_of(m), e = (int)(m->v[P_EFFECT] + 0.5); bool on = m->v[P_BYPASS] < 0.5; char s[96]; const clap_plugin_t *p = &m->plugin;
     if (fw != g->fw) { g->fw = fw; g->mix = 0; memset(g->sp, 0, sizeof g->sp); } g->mix = cl(g->mix + 0.05f, 0, 1); g->t += 0.033f; hear(g); GdiFlush();
     uint32_t ac = ACC[fw], ac2 = ACC2[fw], panel = mixc(0x0B0D14, SKY2[fw], 0.10f);
     for (int i = 0; i < g->W * g->H; i++) g->px[i] = panel;
-    sky(g, SKY1[fw], SKY2[fw]); if (fw == 0) scene_lab(g); else if (fw == 1) scene_mask(g); else if (fw == 2) scene_night(g); else scene_fire(g);
+    sky(g, SKY1[fw], SKY2[fw]); if (fw == 0) scene_lab(g); else if (fw == 1) scene_mask(g); else if (fw == 2) scene_night(g); else if (fw == 3) scene_fire(g); else if (fw == 4) scene_terra(g); else scene_matter(g);
     if (!on) rect(g, 0, SY, GW, SB, 0x08090E, 0.72f);
     if (g->mix < 1) rect(g, 0, SY, GW, SB, 0xFFFFFF, 0.5f * (1 - g->mix) * (1 - g->mix));
     rect(g, 0, SB, GW, GH, panel, 1);                                          /* nothing of the picture behind the knobs */
@@ -131,7 +154,7 @@ static void paint(Gui *g) {
     for (int i = 0; i < 9; i++) { int h = g->hot == 200 + i; disc(g, node_x(i), node_y(i), i == e ? 7.5f : h ? 6.5f : 4.5f, i == e ? 0xFFFFFF : h ? ac : 0xAAB2C6, 1); }
     /* header */
     rect(g, 0, 0, GW, SY, 0x0A0B11, 1); rect(g, 0, SY - 1, GW, SY, ac, 0.6f);
-    for (int i = 0; i < FIRMWARES; i++) { float x = 296 + 146 * (float)i; int h = g->hot == 100 + i; if (i == fw) { rect(g, x, 10, x + 138, 44, ac, 0.20f); rect(g, x, 42, x + 138, 44, ac, 1); } else rect(g, x, 10, x + 138, 44, 0xFFFFFF, h ? 0.12f : 0.05f); }
+    for (int i = 0; i < FIRMWARES; i++) { float x = TX + TS * (float)i; int h = g->hot == 100 + i; if (i == fw) { rect(g, x, 10, x + TW, 44, ac, 0.20f); rect(g, x, 42, x + TW, 44, ac, 1); } else rect(g, x, 10, x + TW, 44, 0xFFFFFF, h ? 0.12f : 0.05f); }
     /* knobs */
     for (int k = 0; k < 5; k++) {
         float x = knob_x(k), y = 416, v = (float)shown_v(g, P_KNOB + k), a0 = -0.375f, a1 = a0 + 0.75f * v; int h = g->hot == P_KNOB + k || g->drag == P_KNOB + k;
@@ -144,7 +167,7 @@ static void paint(Gui *g) {
     int hold = can_hold(m); if (hold) rect(g, 146, 502, 264, 530, m->v[P_HOLD] > 0.5 ? ac : 0xFFFFFF, m->v[P_HOLD] > 0.5 ? 0.45f : g->hot == P_HOLD ? 0.10f : 0.04f);
     for (int i = 0; i < 24; i++) rect(g, 640 + 9 * (float)i, 511, 646 + 9 * (float)i, 521, (float)i < 24 * g->level ? mixc(ac, ac2, (float)i / 23) : 0x232837, 1);
     /* letters last */
-    text(g, 1, 18, 0, 290, SY - 2, "MINI UNIVERSE", 0xFFFFFF, DT_LEFT); for (int i = 0; i < FIRMWARES; i++) text(g, 0, 296 + 146 * (float)i, 10, 434 + 146 * (float)i, 42, i ? FWN[i] : "Lab", i == fw ? 0xFFFFFF : 0xB4BBCB, DT_CENTER);
+    text(g, 1, 18, 0, TX, SY - 2, "MINI UNIVERSE", 0xFFFFFF, DT_LEFT); for (int i = 0; i < FIRMWARES; i++) text(g, 0, TX + TS * (float)i, 10, TX + TW + TS * (float)i, 42, i ? FWN[i] : "Lab", i == fw ? 0xFFFFFF : 0xB4BBCB, DT_CENTER);
     text(g, 2, 20, 62, 640, 104, fx_name(m, e), 0xFFFFFF, DT_LEFT); text(g, 0, 22, 102, 640, 122, MOTTO[fw], mixc(ac, 0xFFFFFF, 0.55f), DT_LEFT);
     for (int i = 0; i < 9; i++) text(g, 3, node_x(i) - 60, node_y(i) + 10, node_x(i) + 60, node_y(i) + 30, fx_name(m, i), i == e ? 0xFFFFFF : 0xA9B1C4, DT_CENTER);
     for (int k = 0; k < 5; k++) { float x = knob_x(k); text(g, 0, x - 80, 344, x + 80, 366, knob_name(m, k), 0xDCE1EC, DT_CENTER); pa_text(p, (clap_id)(P_KNOB + k), shown_v(g, P_KNOB + k), s, sizeof s); text(g, 0, x - 80, 462, x + 80, 484, s, mixc(ac, 0xFFFFFF, 0.35f), DT_CENTER); }
@@ -159,7 +182,7 @@ static void send_edit(Mu *m, int kind, int id, double v) {
 }
 static void tap_edit(Mu *m, int id, double v) { send_edit(m, 0, id, 0); send_edit(m, 1, id, v); send_edit(m, 2, id, 0); }
 static int under(Gui *g, float x, float y) {
-    x /= g->s; y /= g->s; for (int i = 0; i < FIRMWARES; i++) if (y > 8 && y < 46 && x >= 296 + 146 * (float)i && x < 434 + 146 * (float)i) return 100 + i;
+    x /= g->s; y /= g->s; for (int i = 0; i < FIRMWARES; i++) if (y > 8 && y < 46 && x >= TX + TS * (float)i && x < TX + TW + TS * (float)i) return 100 + i;
     for (int i = 0; i < 9; i++) if (fabsf(x - node_x(i)) < 47 && y > node_y(i) - 16 && y < node_y(i) + 32) return 200 + i;
     for (int k = 0; k < 5; k++) if (fabsf(x - knob_x(k)) < 52 && y > 366 && y < 488) return P_KNOB + k;
     if (y > 500 && y < 532) { if (x > 16 && x < 134) return P_BYPASS; if (x > 146 && x < 264 && can_hold(g->m)) return P_HOLD; }

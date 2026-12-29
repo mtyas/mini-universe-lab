@@ -18,7 +18,7 @@ struct Matter {
     float mem[6]; int old[6], clock; Body b[12]; int nb; Lfo l[3]; Delay in;
     struct { float ph, f, df, a, da; } drop[4]; int nd;
 };
-struct Mstr { Str s[NS]; }; struct Mmode { Mode m[NM]; }; struct Mice { float s[2][NA]; Delay d[2]; Biquad a, b, c, e; float fb[2], y, dy; int k; };
+struct Mstr { Str s[NS]; }; struct Mmode { Mode m[NM]; }; struct Mice { float s[2][NA]; Delay d[2]; Biquad a, b, c, e, f; float fb[2], y, dy; int k; };
 FITS(Matter); FITS(Mstr); FITS(Mmode); FITS(Mice);
 #define M STATE(Matter, SL_SPRING)
 #define ST STATE(Mstr, SL_DRIVE).s
@@ -51,7 +51,7 @@ static void learn(void) {
 }
 static void ice_init(void) {
     static const short n[4][2] = { { 1500, 2130 }, { 640, 911 }, { 330, 470 }, { 3300, 4703 } }; for (int i = 0; i < 2; i++) dl_init(&IC.d[i], n[M.z][i]);
-    bq_lp(&IC.a, 4600, 0.54f); bq_lp(&IC.b, 4600, 1.3f); IC.c = IC.a; IC.e = IC.b;
+    bq_lp(&IC.a, 4600, 0.54f); bq_lp(&IC.b, 4600, 1.3f); IC.c = IC.a; IC.e = IC.b; bq_lp(&IC.f, 4300, 0.6f);
 }
 static void start(int g) {
     for (int i = SL_SPRING * MU_SLOT / 4; i < (SL_MOD + 1) * MU_SLOT / 4; i++) ((uint32_t *)(void *)mu_inst)[i] = 0;
@@ -134,7 +134,7 @@ static void ctl(const float *k) {
         for (int v = 0; v < 2; v++) { Body *b = &M.b[v]; if (v == M.turn && low > 0 && ++b->n < 700) { float f = low; while (f > 330) f *= 0.5f; b->f += 0.05f * (f - b->f); } b->bend *= z == 1 ? 0.9985f : 0.992f; float bn = 1 + up[z] * (0.3f + 1.2f * force) * (z == 1 ? clampf(M.env, 0, 1) : b->bend); for (int i = 0; i < 8; i++) { turnto(&MD[v * 8 + i], b->f * skin_[z][i] * bn, tt[z] * ring / (1 + 0.45f * (float)i)); MD[v * 8 + i].o = 0.5f; MD[v * 8 + i].w = 0.004f; } }
         M.late *= 0.90f;
     }
-    if (g == M_ICE) { static const float t6[4] = { 1.4f, 2.2f, 2.0f, 2.6f }; for (int i = 0; i < 2; i++) IC.fb[i] = clampf(exp2_(-9.96578f * ((float)IC.d[i].n + 500) / (0.25f * FS * t6[z] * ring)), 0, 0.93f); M.pre = 0.4f + 1.2f * force; M.bf = -(0.45f + 0.36f * force); }
+    if (g == M_ICE) { static const float t6[4] = { 1.4f, 2.2f, 2.0f, 2.6f }; for (int i = 0; i < 2; i++) IC.fb[i] = clampf(exp2_(-9.96578f * ((float)IC.d[i].n + 500) / (0.25f * FS * t6[z] * ring)), 0, 0.93f); M.pre = 0.4f + 1.2f * force; M.bf = -(0.52f + 0.32f * force); }
 }
 static float strings(float x) {
     float y = 0; x *= M.pre; if (M.g == M_WIND) { float n = noise() * M.wind; M.bp1 += M.bf * M.bp2; float h = n - M.bp1 - M.bq * M.bp2; M.bp2 += M.bf * h; x += 1.6f * M.bp2; }
@@ -168,7 +168,7 @@ static float run(float x) {
     case M_SKIN: y = modes(x); y += 0.5f * M.late * (M.bp1 += 0.3f * (noise() - M.bp1)); break;
     default: { /* ice: stiff things carry high sounds faster than low ones. Two long chains, at a quarter of the speed */
         float l = bq(&IC.b, bq(&IC.a, x * M.pre)); if (++IC.k == 4) { IC.k = 0; float o = 0; for (int i = 0; i < 2; i++) { float e = dl_read(&IC.d[i], IC.d[i].n), s = l + IC.fb[i] * e, *q = IC.s[i], c = M.bf; for (int j = 0; j < NA; j++) { float r = c * s + q[j]; q[j] = s - c * r; s = r; } dl_push(&IC.d[i], sat(s)); o += i ? -s : s; } IC.dy = 4 * o; } else IC.dy = 0;
-        y = bq(&IC.e, bq(&IC.c, IC.dy)); break; }
+        y = bq(&IC.f, bq(&IC.e, bq(&IC.c, IC.dy))); break; }
     }
     y -= M.dc += 0.002f * (y - M.dc); y = (1 - 0.35f * M.roomg) * y + 1.4f * M.roomg * sp_tick(&M.room, y);
     M.lp_ += M.c1 * (y - M.lp_); y = M.lp_ * M.gl + (y - M.lp_) * M.gh; M.out += M.dout; return clampf(y * M.out, -2, 2);

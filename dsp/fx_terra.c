@@ -68,6 +68,7 @@ static void born(void) { /* a phrase is over: it becomes a living line */
     for (int i = 0; i < n; i++) {
         l->s[i] = T.rec[i]; uint32_t e = i + 1 < n ? T.rec[i + 1].at : T.W; l->s[i].len = (int)(e - T.rec[i].at) + (i + 1 < n ? 260 : 0); l->s[i].slot = i + 1 < n ? T.rec[i + 1].t - T.rec[i].t : beat; l->g[i] = (Gene){ (int8_t)i, 0, 0, 1, 0, 0 };
     }
+    if (T.g == T_HIVE && T.age > 0.02f) { for (int i = 0; i < n; i++) if (rnd() < 0.3f + 0.6f * T.age) l->g[i].rep = (uint8_t)(2 + pick(3)); } /* a swarm is restless from the start */
     for (int k = 0; k < 3; k++) { /* the first pass follows the phrase in time, as if it had been looping all along */
         int t = tail - l->period - (int)(kind_[T.g].lag[k] * (float)beat) - 400; while (t >= l->period) t -= l->period; l->c[k].t = t; l->c[k].next = 0; while (l->c[k].next < n && l->s[l->c[k].next].t < t) l->c[k].next++;
     }

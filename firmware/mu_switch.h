@@ -18,7 +18,11 @@ typedef struct {
     uint32_t beat, t_beat;                                    /* for the LED */
 } MuSwitch;
 static inline void sw_init(MuSwitch *s, int pressed, uint32_t now) { *s = (MuSwitch){ .on = 1, .fx = -1 }; if (pressed) { s->boot = 1; s->t_down = now; } }
+#if defined MU_SET && MU_SET > 0
+static inline int sw_kind(int effect) { (void)effect; return MU_SET == 3 ? SW_PLAIN : SW_MOMENT; } /* hold: freeze, where there is something to freeze */
+#else
 static inline int sw_kind(int effect) { return effect <= 4 || effect == 8 ? SW_MOMENT : effect == 7 ? SW_DELAY : SW_PLAIN; }
+#endif
 
 static inline void sw_beat(MuSwitch *s, uint32_t t) {
     uint32_t d = t - s->t_last;
