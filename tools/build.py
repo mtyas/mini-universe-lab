@@ -2,7 +2,7 @@
 import subprocess, sys, pathlib
 R = pathlib.Path(__file__).resolve().parent.parent
 B = R / "build"; B.mkdir(exist_ok=True)
-SRC = [str(R / "dsp" / f) for f in ("mu_core.c", "fx_reverb.c", "fx_nebula.c", "fx_other.c", "mu_engine.c", "ear.c", "synth.c", "fx_masks.c", "fx_night.c", "fx_furnace.c", "exports.c")]
+SRC = [str(R / "dsp" / f) for f in ("mu_core.c", "fx_reverb.c", "fx_nebula.c", "fx_other.c", "mu_engine.c", "ear.c", "synth.c", "fx_masks.c", "fx_night.c", "fx_furnace.c", "fx_terra.c", "fx_matter.c", "exports.c")]
 PLUGIN_SRC = [str(R / "plugin" / "mu_clap.c")] + SRC[:-1]
 def main():
     CC = [sys.executable, "-m", "ziglang", "cc", "-O2", "-ffreestanding", "-fno-math-errno", "-Wall", "-Wextra", "-Wdouble-promotion", "-DMU_SINGLE", "-DMU_ALL"]

@@ -21,4 +21,5 @@ X("memory_used") int sim_mem(void) { return mu_memory(); }
 X("overflow") int sim_ovf(void) { return mu_overflow; }
 X("zone") int sim_zone(void) { return mu_zone; }
 extern float ns_info(int what);
-X("info") float sim_info(int w) { return ns_info(w); }
+extern float te_info(int what);
+X("info") float sim_info(int w) { return C_.set == 4 ? te_info(w) : ns_info(w); }

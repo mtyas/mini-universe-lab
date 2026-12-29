@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #ifndef MU_SET
-#define MU_SET 0                    /* which firmware: 0 Lab, 1 Masquerade, 2 Night Shift, 3 Furnace */
+#define MU_SET 0                    /* which firmware: 0 Lab, 1 Masquerade, 2 Night Shift, 3 Furnace, 4 Terrarium, 5 Matter */
 #endif
 #define FS 44100.0f
 #define CTL 16                      /* samples per control tick */
@@ -136,7 +136,7 @@ typedef struct {
     uint8_t latency;                      /* dry delay needed to line up with the wet */
     uint16_t straight;                    /* modes (one bit each) that use the straight crossfade even when law is 0 */
 } Effect;
-extern const Effect mk_fx[9], ns_fx[9], fu_fx[9]; /* Masquerade, Night Shift, Furnace */
+extern const Effect mk_fx[9], ns_fx[9], fu_fx[9], te_fx[9], ma_fx[9]; /* Masquerade, Night Shift, Furnace, Terrarium, Matter */
 extern const Effect fx_plate, fx_hall, fx_room, fx_spring, fx_nebula, fx_wow, fx_drive, fx_delay, fx_mod;
 /* mu_zone = the mode PARAM 3 currently selects */
 #endif

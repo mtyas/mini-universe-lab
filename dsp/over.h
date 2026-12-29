@@ -15,7 +15,7 @@ static void hb_design(float *c, int n) { /* Blackman-windowed halfband, odd taps
     }
     for (int i = 0; i < (m + 1) / 2; i++) c[i] *= 0.5f / s;
 }
-static void os_init(Os *o) { float *p = (float *)o; for (unsigned i = 0; i < sizeof *o / 4; i++) p[i] = 0; hb_design(o->c1, H1); hb_design(o->c2, H2); hb_design(o->c3, H3); }
+SI void os_init(Os *o) { float *p = (float *)o; for (unsigned i = 0; i < sizeof *o / 4; i++) p[i] = 0; hb_design(o->c1, H1); hb_design(o->c2, H2); hb_design(o->c3, H3); }
 /* n = coefficient count; history h has 2n entries, newest first */
 SI void hist(float *h, int n, float x) { for (int i = n - 1; i > 0; i--) h[i] = h[i - 1]; h[0] = x; }
 SI float hb_sum(const float *h, const float *c, int n) { float y = 0; for (int i = 0; i < n; i++) y += c[i] * (h[n - 1 - i] + h[n + i]); return y; }
